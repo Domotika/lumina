@@ -750,6 +750,12 @@ const App = () => {
 
   // Grid Layout Handler - Modified to support Sections
     const handleLayoutChange = (newLayout: GridItem[], sectionKey?: string) => {
+        // ponytail: onLayoutChange dispara em TODA renderização (e na recompactação ao sair
+        // do modo edição), não só em drag. Gravar fora do modo edição sobregrava o layout
+        // arrumado pelo usuário com o estado recompactado/empilhado → "arrumei e voltou".
+        // Só persiste quando o modo edição está ativo (drag/resize manual).
+        if (!isEditMode) return;
+
         // If we are in a room, the key is room_ID.
         // If we are in the 'devices' tab, we need separate keys for sub-sections.
         let layoutKey = state.currentRoomId ? `room_${state.currentRoomId}` : activeTab;
