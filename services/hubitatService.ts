@@ -795,8 +795,10 @@ export const mapHubitatTypeToAppType = (capabilities: string[] | string, name: s
                      lowerName.includes('tv') || lowerName.includes('samsung') || lowerName.includes('lg ') || lowerName.includes('webos');
   if (!isTvDevice && (caps.includes('imagecapture') || caps.includes('videostream') || caps.includes('rtspstream') || caps.includes('imageurl') || lowerName.includes('camera') || lowerName.includes('câmera') || lowerName.includes('cam ') || lowerName.includes('ipcam'))) return DeviceType.CAMERA;
 
-  // 4. Medidores de Energia (NOVO v1.6)
-  if (caps.includes('powermeter') || caps.includes('energymeter') || lowerName.includes('energy') || lowerName.includes('energia') || lowerName.includes('power meter') || lowerName.includes('medidor')) return DeviceType.ENERGY;
+  // 4. Medidores de Energia (NOVO v1.6) — NÃO se for iluminação com metering embutido.
+  // Fibaro RGBW / dimmers Z-Wave têm PowerMeter mas são luzes RGBW, não medidores.
+  const hasLightingCap = caps.includes('colorcontrol') || caps.includes('colormode') || caps.includes('switchlevel') || caps.includes('colortemperature');
+  if (!hasLightingCap && (caps.includes('powermeter') || caps.includes('energymeter') || lowerName.includes('energy') || lowerName.includes('energia') || lowerName.includes('power meter') || lowerName.includes('medidor'))) return DeviceType.ENERGY;
 
   // 5. Sensores de Segurança (Água, Fumaça, Fechadura)
   if (caps.includes('watersensor') || caps.includes('water sensor')) return DeviceType.WATER;
