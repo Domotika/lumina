@@ -446,56 +446,67 @@ export const clearDeviceTypeCache = (): void => {
 };
 
 export const syncToHubitat = async (variableName: string = 'LuminaData'): Promise<{success: boolean, message: string}> => {
-    // Standard build: Hub Variables sync disabled
     if (!IS_PRO) return { success: false, message: 'Hub Variables sync disponível apenas no PRO' };
     const config = getConfig();
     if (!config) return { success: false, message: 'Não configurado' };
-    const json = exportConfigForCloud();
-    let base64 = '';
-    try { base64 = btoa(unescape(encodeURIComponent(json))); } catch (e) { return { success: false, message: 'Erro ao codificar.' }; }
-    const CHUNK_SIZE = 1000;
-    const chunks = [];
-    for (let i = 0; i < base64.length; i += CHUNK_SIZE) { chunks.push(base64.substring(i, i + CHUNK_SIZE)); }
-    if (chunks.length > 15) return { success: false, message: 'Configuração muito grande (max 15KB). Remova imagens customizadas ou dispositivos não utilizados.' };
-    try {
-        // Endpoint correto: /hubvariables/{name}/{value}
-        const metaUrl = `${getBaseUrl(config)}/hubvariables/${variableName}/${encodeURIComponent('CHUNKS:' + chunks.length)}?access_token=${config.accessToken}`;
-        await fetch(metaUrl);
-        for (let i = 0; i < chunks.length; i++) {
-            const chunkUrl = `${getBaseUrl(config)}/hubvariables/${variableName}_${i}/${encodeURIComponent(chunks[i])}?access_token=${config.accessToken}`;
-            await fetch(chunkUrl);
-        }
-        return { success: true, message: 'Salvo com sucesso!' };
-    } catch (e: any) { return { success: false, message: `Erro: ${e.message}` }; }
+    return backupConfigToHub(config);
 };
 
 export const syncFromHubitat = async (variableName: string = 'LuminaData'): Promise<{success: boolean, message: string}> => {
-    // Standard build: Hub Variables sync disabled
     if (!IS_PRO) return { success: false, message: 'Hub Variables sync disponível apenas no PRO' };
     const config = getConfig();
     if (!config) return { success: false, message: 'Não configurado' };
+    return restoreConfigFromHub(config);
+};
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  BACKUP DE CONFIGURAÇÃO NO FILE MANAGER (substitui Hub Variables)
+//  Hub Variables tinha limite ~15KB (chunk em 16 variáveis) que quebrava com
+//  fundo/imagens grandes. O File Manager aceita arquivos de qualquer tamanho
+//  (o Lumina.html já tem ~780KB lá). Grava/ler /local/lumina_backup.json —
+//  sem variável, sem depender do device do cliente.
+//  ponytail: só funciona em acesso LOCAL (o /hub/fileManager/upload não abre
+//  via Cloud). Cloud mantém o fluxo legado de export/inport manual.
+// ═══════════════════════════════════════════════════════════════════════════
+
+const BACKUP_FILENAME = 'lumina_backup.json';
+
+const getRootBaseUrl = (config: HubitatConfig): string => {
+    const ip = config.hubIp?.trim();
+    if (!ip) return '';
+    const base = ip.startsWith('http') ? ip : `http://${ip}`;
+    return base.replace(/\/$/, '');
+};
+
+export const backupConfigToHub = async (config: HubitatConfig): Promise<{success: boolean, message: string}> => {
+    const base = getRootBaseUrl(config);
+    if (!base) return { success: false, message: 'Backup por arquivo funciona apenas no acesso Local (informe o IP).' };
     try {
-        // Endpoint correto: /hubvariables/{name}
-        const mainUrl = `${getBaseUrl(config)}/hubvariables/${variableName}?access_token=${config.accessToken}`;
-        const mainRes = await fetch(mainUrl);
-        if (!mainRes.ok) return { success: false, message: 'Erro ao ler dados' };
-        const mainData = await mainRes.json();
-        const mainValue = mainData.value;
-        let fullBase64 = '';
-        if (mainValue && mainValue.startsWith('CHUNKS:')) {
-            const count = parseInt(mainValue.split(':')[1]);
-            for (let i = 0; i < count; i++) {
-                const chunkRes = await fetch(`${getBaseUrl(config)}/hubvariables/${variableName}_${i}?access_token=${config.accessToken}`);
-                const chunkData = await chunkRes.json();
-                fullBase64 += chunkData.value;
-            }
-        } else { fullBase64 = mainValue; }
-        if (!fullBase64 || fullBase64 === 'null') return { success: false, message: 'Sem dados.' };
-        let jsonStr = fullBase64;
-        if (!fullBase64.trim().startsWith('{')) {
-             try { jsonStr = decodeURIComponent(escape(window.atob(fullBase64))); } catch (e) { jsonStr = fullBase64; }
-        }
-        return importFullConfig(jsonStr) ? { success: true, message: 'Carregado!' } : { success: false, message: 'Dados inválidos.' };
+        const json = exportFullConfig();
+        const form = new FormData();
+        form.append('uploadFile', new Blob([json], { type: 'application/json' }), BACKUP_FILENAME);
+        form.append('folder', '/local/');
+        const url = `${base}/hub/fileManager/upload?access_token=${encodeURIComponent(config.accessToken)}`;
+        const res = await fetch(url, { method: 'POST', body: form });
+        if (!res.ok) return { success: false, message: `Erro HTTP ${res.status}` };
+        const data = await res.json().catch(() => null);
+        return (data && data.success)
+            ? { success: true, message: 'Backup salvo no hub com sucesso!' }
+            : { success: false, message: 'Hub recusou o upload.' };
+    } catch (e: any) { return { success: false, message: `Erro: ${e.message}` }; }
+};
+
+export const restoreConfigFromHub = async (config: HubitatConfig): Promise<{success: boolean, message: string}> => {
+    const base = getRootBaseUrl(config);
+    if (!base) return { success: false, message: 'Backup por arquivo funciona apenas no acesso Local (informe o IP).' };
+    try {
+        const url = `${base}/local/${BACKUP_FILENAME}`;
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) return { success: false, message: 'Nenhum backup encontrado no hub.' };
+        const jsonStr = await res.text();
+        return importFullConfig(jsonStr)
+            ? { success: true, message: 'Backup restaurado do hub!' }
+            : { success: false, message: 'Dados de backup inválidos.' };
     } catch (e: any) { return { success: false, message: `Erro: ${e.message}` }; }
 };
 

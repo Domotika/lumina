@@ -2710,9 +2710,9 @@ const App = () => {
                                 )}
                             </div>
                             
-                            {/* Legacy Sync Section */}
+                            {/* Backup no File Manager do Hub */}
                             <p className="text-[10px] text-white/40 leading-relaxed mt-4">
-                                Sync via Hub Variables (legado):
+                                Backup da configuração no hub (arquivo no File Manager):
                             </p>
                             <div className="flex gap-2">
                                 <button onClick={handleCloudUpload} className="flex-1 bg-white/5 hover:bg-white/10 border border-white/10 p-2 rounded-lg flex flex-col items-center gap-1 transition-colors text-white/60 hover:text-white"><Upload size={14} /><span className="text-[8px] uppercase">Enviar</span></button>
