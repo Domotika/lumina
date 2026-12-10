@@ -795,18 +795,36 @@ const App = () => {
     }
   };
 
-  // Detecta se o layout salvo tem algum item com dimensão AQUÉM do que o tipo exige hoje
-  // (card foi bumpado de 1x1 → 2x2 em release nova, mas o layout salvo ainda tem o w/h antigo).
-  // Regenera nesse caso, senão o card fica espremido pra sempre até o usuário apagar o layout.
-  const layoutNeedsRegen = (devices: Device[], savedLg: any[]): boolean => {
-    for (const item of savedLg) {
-      const dev = devices.find(d => d.id === item.i);
-      if (!dev) continue;
-      const want = getDimsForType(dev.type, 4);
-      if (item.w < want.w || item.h < want.h) return true;
+  // Corrige UMA vez os itens do layout salvo cujo w/h ficou aquém do que o tipo exige hoje
+  // (card bumpado de 1x1 → 2x2 em release nova). Roda como EFEITO (não no render) com ref-guard,
+  // senão vira loop de setState (React #185). Depois de corrigir não há mais item aquém → estabiliza.
+  const layoutDimsFixed = useRef(false);
+  useEffect(() => {
+    if (layoutDimsFixed.current) return;
+    if (Object.keys(state.devices).length === 0) return; // espera devices carregarem
+    let changed = false;
+    const fixed = JSON.parse(JSON.stringify(layouts));
+    for (const key of Object.keys(fixed)) {
+      const lg = fixed[key]?.lg ?? (Array.isArray(fixed[key]) ? fixed[key] : null);
+      if (!Array.isArray(lg)) continue;
+      for (const item of lg) {
+        const dev = (Object.values(state.devices) as Device[]).find(d => d.id === item.i);
+        if (!dev) continue;
+        const want = getDimsForType(dev.type, 4);
+        if (item.w < want.w || item.h < want.h) {
+          item.w = want.w;
+          item.h = want.h;
+          changed = true;
+        }
+      }
     }
-    return false;
-  };
+    if (changed) {
+      setLayouts(fixed);
+      saveLayouts(fixed);
+    }
+    layoutDimsFixed.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.devices]);
 
   const generateDefaultLayout = (devices: any[], keyPrefix: string, cols: number = 4) => {
         // Usa um array para rastrear a altura máxima ocupada em cada coluna
@@ -1366,7 +1384,7 @@ const App = () => {
           !Array.isArray(currentResponsive) &&
           ('lg' in currentResponsive || 'md' in currentResponsive);
 
-        if (!currentResponsive.lg || currentResponsive.lg.length === 0 || currentResponsive.lg.length < devices.length || layoutNeedsRegen(devices, currentResponsive.lg)) {
+        if (!currentResponsive.lg || currentResponsive.lg.length === 0 || currentResponsive.lg.length < devices.length) {
             // Gera layouts responsivos para todos os breakpoints
             responsiveLayouts = generateResponsiveLayouts(devices, layoutKey);
         } else if (hasResponsiveFormat) {
