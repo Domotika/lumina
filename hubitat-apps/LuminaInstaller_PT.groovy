@@ -86,14 +86,6 @@ def mainPage() {
             href "generateLinkPage", title: "🔗 Gerar Link de Acesso", description: "Link pronto com configuração automática"
             href "aboutPage", title: "ℹ️ Sobre", description: "Informações"
         }
-        section("🔌 Maker API") {
-            def makerApp = findMakerAPI()
-            if (makerApp) {
-                paragraph "<div class='lumina-card' style='border-left-color: #28a745;'>✅ <strong>Maker API detectado!</strong><br>App ID: ${makerApp.id}</div>"
-            } else {
-                paragraph "<div class='lumina-card' style='border-left-color: #ffc107;'>⚠️ <strong>Maker API não detectado</strong><br>Instale em: Apps → Add Built-in App → Maker API</div>"
-            }
-        }
     }
 }
 
@@ -264,17 +256,6 @@ def uploadFile(String filename, String content) {
         log.error "Erro ao fazer upload: ${e.message}"
         return false
     }
-}
-
-def findMakerAPI() {
-    try {
-        def apps = getChildApps()
-        def maker = apps?.find { it.name?.toLowerCase()?.contains("maker") }
-        if (maker) return maker
-    } catch (e) {
-        log.debug "getChildApps não disponível: ${e.message}"
-    }
-    return null
 }
 
 def installed() {
