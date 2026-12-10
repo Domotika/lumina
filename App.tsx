@@ -600,6 +600,9 @@ const App = () => {
 
   const getRoomImage = (room: Room) => {
       if (customRoomImages[room.id]) {
+          // Loop de múltiplas URLs (uma por linha) — usa o mesmo índice do loop global
+          const urls = customRoomImages[room.id].split('\n').map(s => s.trim()).filter(s => s.startsWith('http'));
+          if (urls.length) return urls[bgLoopIndex % urls.length];
           return customRoomImages[room.id];
       }
       return room.image;

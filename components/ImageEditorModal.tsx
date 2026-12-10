@@ -44,19 +44,23 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
     }
   };
 
-  const handleUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setUrlInput(e.target.value);
-    if (e.target.value.match(/^https?:\/\//)) {
-        setPreview(e.target.value);
-    }
+  // ponytail: múltiplas URLs (uma por linha) — salva a string crua; o loop parte por \n no render.
+  const handleUrlChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const val = e.target.value;
+    setUrlInput(val);
+    const first = val.split('\n').map(s => s.trim()).find(s => /^https?:\/\//.test(s));
+    if (first) setPreview(first);
   };
 
   const handleSave = () => {
-    // If preview matches default, we save null (reset to default)
-    if (preview === defaultImage) {
-        onSave(null);
+    // Múltiplas URLs limpas (uma por linha), se houver
+    const urls = urlInput.split('\n').map(s => s.trim()).filter(s => /^https?:\/\//.test(s));
+    if (urls.length > 0) {
+      onSave(urls.join('\n'));
+    } else if (preview === defaultImage) {
+      onSave(null);
     } else {
-        onSave(preview);
+      onSave(preview);
     }
     onClose();
   };
@@ -114,12 +118,12 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
                 </div>
 
                 {mode === 'url' ? (
-                    <input 
-                        type="text" 
+                    <textarea 
                         value={urlInput}
                         onChange={handleUrlChange}
-                        placeholder="https://exemplo.com/imagem.jpg"
-                        className="w-full bg-black/40 border border-white/10 rounded-lg p-3 text-white text-xs focus:outline-none focus:border-white/30 transition-colors"
+                        placeholder={'Cole até 3-5 URLs de imagem, uma por linha.\nEx: https://images.unsplash.com/...'}
+                        rows={4}
+                        className="w-full bg-black/40 border border-white/10 rounded-lg p-3 text-white text-xs focus:outline-none focus:border-white/30 transition-colors resize-y font-mono"
                     />
                 ) : (
                     <label className="w-full border border-dashed border-white/20 hover:border-white/40 bg-black/20 hover:bg-black/30 rounded-lg h-20 flex flex-col items-center justify-center cursor-pointer transition-all">
