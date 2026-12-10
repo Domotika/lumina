@@ -801,36 +801,47 @@ const App = () => {
     }
   };
 
-  // Corrige UMA vez os itens do layout salvo cujo w/h ficou aquém do que o tipo exige hoje
-  // (card bumpado de 1x1 → 2x2 em release nova). Roda como EFEITO (não no render) com ref-guard,
-  // senão vira loop de setState (React #185). Depois de corrigir não há mais item aquém → estabiliza.
-  const layoutDimsFixed = useRef(false);
-  useEffect(() => {
-    if (layoutDimsFixed.current) return;
-    if (Object.keys(state.devices).length === 0) return; // espera devices carregarem
-    let changed = false;
-    const fixed = JSON.parse(JSON.stringify(layouts));
-    for (const key of Object.keys(fixed)) {
-      const lg = fixed[key]?.lg ?? (Array.isArray(fixed[key]) ? fixed[key] : null);
-      if (!Array.isArray(lg)) continue;
+  // Corrige w/h aquém e sobreposição de cards NO LAYOUT SALVO, de forma PURA (sem setState),
+  // aplicada no render. Não usar useEffect aqui: o syncFromHubitat no boot sobrescreve o
+  // localStorage e corre com o efeito, perdendo a correção. Puro no render é determinístico
+  // e não loopa (handleLayoutChange já tem o guard isEditMode). Só reordena quando preciso.
+  const fixLayoutDims = (lg: any[], devices: Device[]): any[] => {
+    if (!Array.isArray(lg) || lg.length === 0) return lg;
+    const byId = new Map(devices.map(d => [d.id, d]));
+    let needsFix = false;
+    for (const item of lg) {
+      const dev = byId.get(item.i);
+      if (!dev) continue;
+      const want = getDimsForType(dev.type, 4);
+      if ((item.w || 1) < want.w || (item.h || 1) < want.h) { needsFix = true; break; }
+    }
+    if (!needsFix) {
+      const seen = new Set<string>();
       for (const item of lg) {
-        const dev = (Object.values(state.devices) as Device[]).find(d => d.id === item.i);
-        if (!dev) continue;
-        const want = getDimsForType(dev.type, 4);
-        if (item.w < want.w || item.h < want.h) {
-          item.w = want.w;
-          item.h = want.h;
-          changed = true;
-        }
+        const pos = `${item.x},${item.y}`;
+        if (seen.has(pos)) { needsFix = true; break; }
+        seen.add(pos);
       }
     }
-    if (changed) {
-      setLayouts(fixed);
-      saveLayouts(fixed);
-    }
-    layoutDimsFixed.current = true;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.devices]);
+    if (!needsFix) return lg; // layout já bom, preserva arrume do usuário
+    // Reordena em grade simples (coluna mais baixa que caiba a largura)
+    const colW = 4;
+    const colHeights = new Array(colW).fill(0);
+    return lg.map(item => {
+      const dev = byId.get(item.i);
+      const want = dev ? getDimsForType(dev.type, 4) : { w: 1, h: 1 };
+      const w = Math.max(item.w || 1, want.w);
+      const h = Math.max(item.h || 1, want.h);
+      let bestCol = 0, minH = Infinity;
+      for (let c = 0; c <= colW - w; c++) {
+        let m = 0;
+        for (let i = c; i < c + w; i++) m = Math.max(m, colHeights[i]);
+        if (m < minH) { minH = m; bestCol = c; }
+      }
+      for (let i = bestCol; i < bestCol + w; i++) colHeights[i] = minH + h;
+      return { ...item, x: bestCol, y: minH, w, h };
+    });
+  };
 
   const generateDefaultLayout = (devices: any[], keyPrefix: string, cols: number = 4) => {
         // Usa um array para rastrear a altura máxima ocupada em cada coluna
@@ -1394,11 +1405,11 @@ const App = () => {
             // Gera layouts responsivos para todos os breakpoints
             responsiveLayouts = generateResponsiveLayouts(devices, layoutKey);
         } else if (hasResponsiveFormat) {
-            // Usa o layout salvo responsivo
-            responsiveLayouts = currentResponsive;
+            // Usa o layout salvo responsivo, corrigindo w/h e sobreposição se necessário (puro)
+            responsiveLayouts = { ...currentResponsive, lg: fixLayoutDims(currentResponsive.lg, devices) };
         } else {
             // Usa o layout salvo (array antigo), mas adapta para breakpoints menores
-            const currentLayout = currentResponsive.lg || [];
+            const currentLayout = fixLayoutDims(currentResponsive.lg || [], devices);
             responsiveLayouts = {
                 lg: currentLayout,
                 md: currentLayout.map(item => ({ ...item, x: Math.min(item.x, 2), w: Math.min(item.w, 2) })),
