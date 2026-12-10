@@ -54,3 +54,54 @@ export const isAppRegistered = (token: string): boolean => {
     if (!savedKey) return false;
     return validateLicense(token, savedKey);
 };
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  LICENÇA PERSISTENTE NO HUB (File Manager)
+//  A licença fica gravada num arquivo no hub, não só no localStorage do
+//  navegador. Assim qualquer device que apontar pro mesmo hub lê a mesma
+//  licença e não precisa reativar o serial.
+// ═══════════════════════════════════════════════════════════════════════════
+
+const HUB_LICENSE_FILENAME = 'lumina_license.txt';
+
+/**
+ * Grava a licença num arquivo no File Manager do hub (via Maker API token).
+ * O endpoint /hub/fileManager/upload aceita o access_token na query.
+ */
+export const saveLicenseToHub = async (licenseKey: string, hubIp: string, accessToken: string): Promise<boolean> => {
+    try {
+        const base = hubIp.trim().replace(/\/$/, '');
+        const baseUrl = base.startsWith('http') ? base : `http://${base}`;
+        const url = `${baseUrl}/hub/fileManager/upload?access_token=${encodeURIComponent(accessToken)}`;
+
+        const form = new FormData();
+        form.append('uploadFile', new Blob([licenseKey.trim()], { type: 'text/plain' }), HUB_LICENSE_FILENAME);
+        form.append('folder', '/local/');
+
+        const res = await fetch(url, { method: 'POST', body: form });
+        if (!res.ok) return false;
+        const data = await res.json().catch(() => null);
+        return !!(data && data.success);
+    } catch (e) {
+        console.error('[Lumina] Falha ao salvar licença no hub:', e);
+        return false;
+    }
+};
+
+/**
+ * Lê a licença salva no File Manager do hub. Retorna null se não existir.
+ */
+export const getLicenseFromHub = async (hubIp: string): Promise<string | null> => {
+    try {
+        const base = hubIp.trim().replace(/\/$/, '');
+        const baseUrl = base.startsWith('http') ? base : `http://${base}`;
+        const url = `${baseUrl}/local/${HUB_LICENSE_FILENAME}`;
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) return null;
+        const text = await res.text();
+        return text.trim() || null;
+    } catch (e) {
+        console.error('[Lumina] Falha ao ler licença do hub:', e);
+        return null;
+    }
+};

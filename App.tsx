@@ -41,21 +41,21 @@ import {
     SlideshowWidget, QRCodeWidget, TextWidget, VideoWidget,
     SlideshowEditor, QRCodeEditor, TextEditor, VideoEditor 
 } from './components/HomeWidgets';
-import { 
-    generateInstallId, validateLicense, saveLicense, isAppRegistered 
+import {
+    generateInstallId, validateLicense, saveLicense, isAppRegistered,
+    saveLicenseToHub, getLicenseFromHub
 } from './services/licenseService';
 import { 
   getWeather, searchCity, getSavedWeatherConfig, saveWeatherConfig, getWeatherInfo, getDayName,
   WeatherConfig, WeatherData 
 } from './services/weatherService';
-import { ArrowLeft, Home, Grid, Settings, Zap, Shield, Thermometer, Save, X, LayoutDashboard, CloudSun, Droplets, Wind, Sun, CheckCircle, AlertTriangle, Wifi, Globe, Lock, WifiOff, Copy, Sliders, EyeOff, ChevronRight, ChevronUp, ChevronDown, Image as ImageIcon, Trash2, Upload, PenLine, Camera, Plus, LayoutTemplate, RefreshCcw, Cloud, Download, Terminal, MapPin, Search, Ban, Tv, Blinds, Layout, Layers, Bell, Star, Palette, Database, Box, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Home, Grid, Settings, Zap, Shield, Thermometer, Save, X, LayoutDashboard, CloudSun, Droplets, Wind, Sun, CheckCircle, AlertTriangle, Wifi, Globe, Lock, WifiOff, Copy, Sliders, EyeOff, ChevronRight, ChevronUp, ChevronDown, Image as ImageIcon, Trash2, Upload, PenLine, Camera, Plus, LayoutTemplate, RefreshCcw, Cloud, Download, Terminal, MapPin, Search, Ban, Tv, Blinds, Layout, Layers, Bell, Star, Database, Box, ExternalLink } from 'lucide-react';
 import HouseViewer3D from './components/3d/HouseViewer3D';
 import FloorplanEditor from './components/FloorplanEditor';
 import { getActiveModel, getModelUrl } from './services/model3dService';
 import { getIconForDevice } from './components/Icons';
-import { ThemeSelector } from './components/ThemeSelector';
 import { SidebarLayout } from './components/SidebarLayout';
-import { initTheme, loadSavedTheme, applyTheme, getTheme, THEMES } from './themes';
+import { initTheme, applyTheme, getTheme, THEMES } from './themes';
 import { FEATURES, IS_PRO, VERSION } from './features';
 
 // Initialize React Grid Layout
@@ -293,8 +293,24 @@ const App = () => {
       // Check Registration
       if (savedConfig.accessToken) {
           const registered = isAppRegistered(savedConfig.accessToken);
-          setIsRegistered(registered);
-          if (!registered) {
+          if (registered) {
+              setIsRegistered(true);
+          } else if (savedConfig.hubIp) {
+              // Não registrado no localStorage — tenta ler a licença persistida no hub
+              getLicenseFromHub(savedConfig.hubIp).then(hubLicense => {
+                  if (hubLicense && validateLicense(savedConfig.accessToken, hubLicense)) {
+                      saveLicense(hubLicense);
+                      setIsRegistered(true);
+                      console.log('[Lumina] Licença restaurada do hub');
+                  } else {
+                      setInstallId(generateInstallId(savedConfig.accessToken));
+                      setShowRegistrationModal(true);
+                  }
+              }).catch(() => {
+                  setInstallId(generateInstallId(savedConfig.accessToken));
+                  setShowRegistrationModal(true);
+              });
+          } else {
               setInstallId(generateInstallId(savedConfig.accessToken));
               setShowRegistrationModal(true);
           }
@@ -1768,6 +1784,11 @@ const App = () => {
           saveLicense(registrationKey);
           setIsRegistered(true);
           setShowRegistrationModal(false);
+          // Persiste a licença no hub (File Manager) pra outros devices não precisarem reativar
+          if (configForm.hubIp && configForm.accessToken) {
+              saveLicenseToHub(registrationKey, configForm.hubIp, configForm.accessToken)
+                  .then(ok => console.log(ok ? '[Lumina] Licença salva no hub' : '[Lumina] Não conseguiu salvar licença no hub (sem rede/hub offline)'));
+          }
           alert('Lumina Registrado com Sucesso!');
           // If we were in the middle of saving settings, we might want to continue, 
           // but usually registration happens on load or when settings change.
@@ -2822,19 +2843,6 @@ const App = () => {
                             )}
                         </div>
                         )}
-                        
-                        {/* Tema Visual - PRO ONLY */}
-                        {FEATURES.THEME_SYSTEM && (
-                        <div className="space-y-4 mt-8 border-t border-white/10 pt-8">
-                            <h2 className="text-xl font-light flex items-center gap-2"><Palette size={20} className="text-purple-400" /> Tema Visual</h2>
-                            <p className="text-[10px] text-white/60">Escolha o estilo visual do dashboard.</p>
-                            <ThemeSelector 
-                                currentTheme={currentTheme}
-                                onThemeChange={(themeId) => setCurrentTheme(themeId)}
-                            />
-                        </div>
-                        )}
-                        
                         {/* v1.6: Câmeras IP - PRO ONLY */}
                         {FEATURES.CAMERAS_IP && (
                         <div className="space-y-4 mt-8 border-t border-white/10 pt-8">
