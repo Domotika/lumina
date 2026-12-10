@@ -25,10 +25,10 @@ preferences {
     page(name: "aboutPage")
 }
 
-@groovy.transform.Field static final String LUMINA_VERSION = "2.0.0"
+@groovy.transform.Field static final String LUMINA_VERSION = "2.0.1"
 @groovy.transform.Field static final String LUMINA_FILENAME = "Lumina.html"
-@groovy.transform.Field static final String GITHUB_RAW_URL = "https://cdn.jsdelivr.net/gh/Domotika/lumina@main/dist/index.html"
-@groovy.transform.Field static final String GITHUB_VERSION_URL = "https://cdn.jsdelivr.net/gh/Domotika/lumina@main/version.txt"
+@groovy.transform.Field static final String GITHUB_RAW_URL = "https://raw.githubusercontent.com/Domotika/lumina/main/dist/index.html"
+@groovy.transform.Field static final String GITHUB_VERSION_URL = "https://raw.githubusercontent.com/Domotika/lumina/main/version.txt"
 
 def mainPage() {
     dynamicPage(name: "mainPage", title: "", install: true, uninstall: true) {
@@ -47,6 +47,7 @@ def mainPage() {
                     <h1 class="lumina-title">LUMINA</h1>
                     <p class="lumina-subtitle">DASHBOARD PROFISSIONAL PARA HUBITAT</p>
                 </div>
+                <div class="lumina-card" style="border-left-color:#dc3545;"><strong>⚠️ IMPORTANTE:</strong> depois de instalar/atualizar, role até o fim desta página e clique em <strong>Done</strong> para salvar este app. Sem isso ele não fica salvo no hub.</div>
             """
         }
         section("📊 Status") {
@@ -107,6 +108,7 @@ def installPage() {
                         <h3>✅ Instalação Concluída!</h3>
                         <p>${result.message}</p>
                         <p>Acesse: <a href="http://${hubIP}/local/${LUMINA_FILENAME}" target="_blank">http://${hubIP}/local/${LUMINA_FILENAME}</a></p>
+                        <p><strong>⚠️ Não esqueça:</strong> volte ao menu e clique Done!</p>
                     </div>
                 """
             } else {
