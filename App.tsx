@@ -17,6 +17,7 @@ import { ACRemote } from './components/ACRemote';
 import { HubitatCameraCard } from './components/HubitatCameraCard';
 import { PoolControllerCard } from './components/PoolControllerCard';
 import { ValveCard } from './components/ValveCard';
+import { ProjectorCard } from './components/ProjectorCard';
 import { 
     saveConfig, getConfig, fetchHubitatDevices, testConnection, getHubUid, 
     saveDeviceMapping, getDeviceMapping, saveLogo, getLogo, 
@@ -51,7 +52,7 @@ import {
   getWeather, searchCity, getSavedWeatherConfig, saveWeatherConfig, getWeatherInfo, getDayName,
   WeatherConfig, WeatherData 
 } from './services/weatherService';
-import { ArrowLeft, Home, Grid, Settings, Zap, Shield, Thermometer, Save, X, LayoutDashboard, CloudSun, Droplets, Wind, Sun, CheckCircle, AlertTriangle, Wifi, Globe, Lock, WifiOff, Copy, Sliders, EyeOff, ChevronRight, ChevronUp, ChevronDown, Image as ImageIcon, Trash2, Upload, PenLine, Camera, Plus, LayoutTemplate, RefreshCcw, Cloud, Download, Terminal, MapPin, Search, Ban, Tv, Blinds, Layout, Layers, Bell, Star, Database, Box, ExternalLink, Waves } from 'lucide-react';
+import { ArrowLeft, Home, Grid, Settings, Zap, Shield, Thermometer, Save, X, LayoutDashboard, CloudSun, Droplets, Wind, Sun, CheckCircle, AlertTriangle, Wifi, Globe, Lock, WifiOff, Copy, Sliders, EyeOff, ChevronRight, ChevronUp, ChevronDown, Image as ImageIcon, Trash2, Upload, PenLine, Camera, Plus, LayoutTemplate, RefreshCcw, Cloud, Download, Terminal, MapPin, Search, Ban, Tv, Blinds, Layout, Layers, Bell, Star, Database, Box, ExternalLink, Waves, MonitorPlay } from 'lucide-react';
 import HouseViewer3D from './components/3d/HouseViewer3D';
 import FloorplanEditor from './components/FloorplanEditor';
 import { getActiveModel, getModelUrl } from './services/model3dService';
@@ -825,6 +826,7 @@ const App = () => {
       case DeviceType.RGB_CCT:      return { w: Math.min(2, availableCols), h: 2 };
       case DeviceType.DIMMER:       return { w: 1, h: 1 };
       case DeviceType.VALVE:       return { w: 1, h: 1 };
+      case DeviceType.PROJECTOR:   return { w: Math.min(2, availableCols), h: 2 };
       default:                      return { w: 1, h: 1 };
     }
   };
@@ -1048,6 +1050,9 @@ const App = () => {
       } else if (type === DeviceType.VALVE) {
           name = 'Nova Válvula';
           initialState = { isOn: false, valve: 'closed' } as any;
+      } else if (type === DeviceType.PROJECTOR) {
+          name = 'Projetor';
+          initialState = { isOn: false } as any;
       } else if (type === DeviceType.AVR) {
           name = 'Novo Receiver';
       } else if (type === DeviceType.LOCK) {
@@ -1570,6 +1575,18 @@ const App = () => {
                                 onDelete={handleDeleteDevice}
                                 onBeforeCommand={() => pausePolling(6000)}
                             />
+                        ) : device.type === DeviceType.PROJECTOR ? (
+                            <ProjectorCard
+                                device={device}
+                                allDevices={allDevices}
+                                rooms={state.rooms}
+                                onUpdate={handleDeviceUpdate}
+                                onDuplicate={handleDuplicateDevice}
+                                onRename={handleRenameDevice}
+                                onAssignAction={handleRoomAssignmentChange}
+                                onDelete={handleDeleteDevice}
+                                onBeforeCommand={() => pausePolling(6000)}
+                            />
                         ) : (
                             <DeviceControl 
                                 device={device} 
@@ -2076,6 +2093,12 @@ const App = () => {
                                     className="w-full text-left px-4 py-3 text-xs text-white hover:bg-white/10 flex items-center gap-2"
                                 >
                                     <Droplets size={14} className="text-blue-400" /> Adicionar Válvula
+                                </button>
+                                <button 
+                                    onClick={() => handleAddVirtualDevice(DeviceType.PROJECTOR)}
+                                    className="w-full text-left px-4 py-3 text-xs text-white hover:bg-white/10 flex items-center gap-2"
+                                >
+                                    <MonitorPlay size={14} className="text-amber-400" /> Adicionar Projetor
                                 </button>
                                 <div className="px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-white/40 border-b border-white/5 border-t border-white/5 mt-1">Segurança</div>
                                 <button 

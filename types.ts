@@ -30,6 +30,7 @@ export enum DeviceType {
   RGB_CCT = 'RGB_CCT',         // RGB + CCT lights (Gledopto, RGBCCT strips, etc)
   POOL = 'POOL',               // Tholz SmartPool — controlador de piscina (bombas, RGBW, aquecimento)
   VALVE = 'VALVE',             // Válvula de gás/água (Moes TS0601_TZE284 valve, capability Valve)
+  PROJECTOR = 'PROJECTOR',     // Projetor Android (VisorCraft ADT-3) — controle via ADB (hop HTTP no Omarchy)
 }
 
 export interface HubitatCommand {
