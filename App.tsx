@@ -1001,6 +1001,7 @@ const App = () => {
           if (type === DeviceType.AC || type === DeviceType.THERMOSTAT) layoutKey = 'devices_climate';
           else if (type === DeviceType.BLIND) layoutKey = 'devices_blinds';
           else if (type === DeviceType.LOCK || type === DeviceType.WATER || type === DeviceType.SMOKE || type === DeviceType.MOTION || type === DeviceType.PRESENCE) layoutKey = 'devices_security';
+          else if (type === DeviceType.POOL) layoutKey = 'devices_pool';
       } else if (activeTab === 'media') {
           layoutKey = 'media';
       }
@@ -1014,7 +1015,7 @@ const App = () => {
               x: 0,
               y: maxY,
               w: 1,
-              h: (type === DeviceType.AC || type === DeviceType.TV || type === DeviceType.AVR || type === DeviceType.IR_REMOTE || type === DeviceType.DIMMER || type === DeviceType.SOUNDSMART) ? 2 : 1
+              h: (type === DeviceType.AC || type === DeviceType.TV || type === DeviceType.AVR || type === DeviceType.IR_REMOTE || type === DeviceType.DIMMER || type === DeviceType.SOUNDSMART || type === DeviceType.POOL) ? 2 : 1
           };
 
           const newLayouts = {
@@ -1936,6 +1937,7 @@ const App = () => {
         // v1.6 Premium: Cameras and Energy
         const cameraDevices = allDevices.filter(d => d.type === DeviceType.CAMERA && d.roomId !== 'hidden');
         const energyDevices = allDevices.filter(d => d.type === DeviceType.ENERGY && d.roomId !== 'hidden');
+        const poolDevices = allDevices.filter(d => d.type === DeviceType.POOL && d.roomId !== 'hidden');
         
         const currentWeatherInfo = weatherData ? getWeatherInfo(weatherData.current.code, weatherData.current.isDay) : { icon: Sun, label: '--', color: 'text-white' };
         const CurrentIcon = currentWeatherInfo.icon;
@@ -2119,7 +2121,18 @@ const App = () => {
                     </div>
                 )}
 
-                {climateDevices.length === 0 && blindDevices.length === 0 && securityDevices.length === 0 && cameraDevices.length === 0 && energyDevices.length === 0 && (
+                {/* Piscinas */}
+                {poolDevices.length > 0 && (
+                    <div className="mb-10">
+                        <div className="flex items-center gap-2 mb-4 px-1 opacity-70">
+                            <Waves size={16} />
+                            <h2 className="text-sm font-medium uppercase tracking-widest">Piscina</h2>
+                        </div>
+                        {renderGridLayout(poolDevices, 'pool')}
+                    </div>
+                )}
+
+                {climateDevices.length === 0 && blindDevices.length === 0 && securityDevices.length === 0 && cameraDevices.length === 0 && energyDevices.length === 0 && poolDevices.length === 0 && (
                     <div className="flex flex-col items-center justify-center py-20 text-white/30">
                         <p>Nenhum dispositivo encontrado.</p>
                         <p className="text-xs mt-1">Adicione-os nos menus de cada ambiente.</p>
