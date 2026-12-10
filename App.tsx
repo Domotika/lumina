@@ -1068,6 +1068,15 @@ const App = () => {
       return;
     }
     if (!confirm('Importar ambientes do Hubitat? Isso criará novos ambientes baseados nos rooms configurados no seu hub.')) return;
+
+    // Oferece excluir os ambientes de demonstração antes de importar
+    const mockRoomIds = new Set(MOCK_ROOMS.map(r => r.id));
+    const hasMockRooms = state.rooms.some(r => mockRoomIds.has(r.id));
+    let baseRooms = state.rooms;
+    if (hasMockRooms && confirm('Deseja excluir os ambientes de demonstração antes de importar os ambientes do Hubitat?')) {
+      baseRooms = state.rooms.filter(r => !mockRoomIds.has(r.id));
+    }
+
     setImportingRooms(true);
     try {
       // 1. Buscar rooms do Hubitat
@@ -1077,27 +1086,31 @@ const App = () => {
         return;
       }
       
-      // 2. Importar rooms
+      // 2. Importar rooms (sobre a base já sem os demo)
       const { newRooms, updatedDeviceMapping } = await importRoomsFromHubitat(
         hubitatData.rooms,
         hubitatData.deviceRoomMap,
-        state.rooms
+        baseRooms
       );
-      
-      if (newRooms.length === 0) {
+
+      const removedMock = hasMockRooms && baseRooms !== state.rooms;
+
+      if (newRooms.length === 0 && !removedMock) {
         alert('ℹ️ Todos os ambientes do Hubitat já existem no Lumina.');
         return;
       }
       
-      // 3. Atualizar estado
-      const allRooms = [...state.rooms, ...newRooms];
+      // 3. Atualizar estado (base limpa + novos)
+      const allRooms = [...baseRooms, ...newRooms];
       setState(prev => ({ ...prev, rooms: allRooms }));
       saveRooms(allRooms);
       saveDeviceMapping(updatedDeviceMapping);
       triggerAutoSave();
       
       const devicesMapped = Object.keys(updatedDeviceMapping).length;
-      alert(`✅ Importação concluída!\n\n🏠 Ambientes criados: ${newRooms.length}\n📱 Dispositivos mapeados: ${devicesMapped}`);
+      const newRoomsMsg = newRooms.length > 0 ? `🏠 Ambientes criados: ${newRooms.length}\n` : '';
+      const removedMsg = removedMock ? '🧹 Ambientes de demonstração excluídos\n' : '';
+      alert(`✅ Importação concluída!\n\n${removedMsg}${newRoomsMsg}📱 Dispositivos mapeados: ${devicesMapped}`);
     } catch (e: any) {
       alert(`Erro ao importar: ${e.message}`);
     } finally {
