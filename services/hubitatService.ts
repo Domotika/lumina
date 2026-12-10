@@ -741,7 +741,7 @@ export const mapHubitatTypeToAppType = (capabilities: string[] | string, name: s
   // IMPORTANTE: TVs podem ter imagecapture/videostream - excluir dispositivos com características de TV
   const isTvDevice = caps.includes('tv') || caps.includes('samsungtv') || caps.includes('audiovolume') || 
                      lowerName.includes('tv') || lowerName.includes('samsung') || lowerName.includes('lg ') || lowerName.includes('webos');
-  if (!isTvDevice && (caps.includes('imagecapture') || caps.includes('videostream') || lowerName.includes('camera') || lowerName.includes('câmera') || lowerName.includes('cam ') || lowerName.includes('ipcam'))) return DeviceType.CAMERA;
+  if (!isTvDevice && (caps.includes('imagecapture') || caps.includes('videostream') || caps.includes('rtspstream') || caps.includes('imageurl') || lowerName.includes('camera') || lowerName.includes('câmera') || lowerName.includes('cam ') || lowerName.includes('ipcam'))) return DeviceType.CAMERA;
 
   // 4. Medidores de Energia (NOVO v1.6)
   if (caps.includes('powermeter') || caps.includes('energymeter') || lowerName.includes('energy') || lowerName.includes('energia') || lowerName.includes('power meter') || lowerName.includes('medidor')) return DeviceType.ENERGY;

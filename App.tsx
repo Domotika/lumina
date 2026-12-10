@@ -14,6 +14,7 @@ import { SamsungRemote } from './components/SamsungRemote';
 import { SoundSmartRemote } from './components/SoundSmartRemote';
 import { DimmerRemote } from './components/DimmerRemote';
 import { ACRemote } from './components/ACRemote';
+import { HubitatCameraCard } from './components/HubitatCameraCard';
 import { 
     saveConfig, getConfig, fetchHubitatDevices, testConnection, 
     saveDeviceMapping, getDeviceMapping, saveLogo, getLogo, 
@@ -1659,10 +1660,7 @@ const App = () => {
                                 onBeforeCommand={() => pausePolling(6000)}
                             />
                         ) : device.type === DeviceType.CAMERA ? (
-                            <CameraCard 
-                                device={device}
-                                onUpdate={handleDeviceUpdate}
-                            />
+                            <HubitatCameraCard device={device} />
                         ) : device.type === DeviceType.ENERGY ? (
                             <EnergyCard 
                                 device={device}
