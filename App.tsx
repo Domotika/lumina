@@ -1009,13 +1009,15 @@ const App = () => {
       if (layoutKey) {
           const currentLayout = getLgLayout(layouts[layoutKey]);
           const maxY = currentLayout.length > 0 ? Math.max(...currentLayout.map(i => i.y + i.h)) : 0;
-          
+
+          // ponytail: largura/altura por tipo — POOL (e AC) são cards largos; w:1 espremia o card
+          const isWide = type === DeviceType.POOL || type === DeviceType.AC;
           const newItem: GridItem = {
               i: newId,
               x: 0,
               y: maxY,
-              w: 1,
-              h: (type === DeviceType.AC || type === DeviceType.TV || type === DeviceType.AVR || type === DeviceType.IR_REMOTE || type === DeviceType.DIMMER || type === DeviceType.SOUNDSMART || type === DeviceType.POOL) ? 2 : 1
+              w: isWide ? 2 : 1,
+              h: (type === DeviceType.AC || type === DeviceType.POOL) ? 3 : (type === DeviceType.TV || type === DeviceType.AVR || type === DeviceType.IR_REMOTE || type === DeviceType.DIMMER || type === DeviceType.SOUNDSMART) ? 2 : 1
           };
 
           const newLayouts = {
