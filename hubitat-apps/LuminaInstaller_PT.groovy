@@ -25,10 +25,12 @@ preferences {
     page(name: "aboutPage")
 }
 
-@groovy.transform.Field static final String LUMINA_VERSION = "2.0.1"
+@groovy.transform.Field static final String LUMINA_VERSION = "2.0.2"
 @groovy.transform.Field static final String LUMINA_FILENAME = "Lumina.html"
-@groovy.transform.Field static final String GITHUB_RAW_URL = "https://raw.githubusercontent.com/Domotika/lumina/main/dist/index.html"
-@groovy.transform.Field static final String GITHUB_VERSION_URL = "https://raw.githubusercontent.com/Domotika/lumina/main/version.txt"
+// ponytail: usa tag imutável, não 'main' — raw.githubusercontent cacheia 'main' por horas
+// e o integrador baixa versão velha. A cada release, atualizar LUMINA_VERSION + a tag na URL.
+@groovy.transform.Field static final String GITHUB_RAW_URL = "https://raw.githubusercontent.com/Domotika/lumina/v2.0.2/dist/index.html"
+@groovy.transform.Field static final String GITHUB_VERSION_URL = "https://raw.githubusercontent.com/Domotika/lumina/v2.0.2/version.txt"
 
 def mainPage() {
     dynamicPage(name: "mainPage", title: "", install: true, uninstall: true) {
