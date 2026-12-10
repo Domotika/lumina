@@ -66,6 +66,15 @@ const ResponsiveGridLayout = WidthProvider(Responsive);
 // Updated Tab Type: Removed individual tabs, added 'devices'
 type Tab = 'home' | 'rooms' | 'scenes' | 'devices' | 'media' | 'settings' | '3d';
 
+// ponytail: loop de imagens de arquitetura p/ home e rooms (fundos sem custom).
+// IDs Unsplash verificados 200. Trocar é só editar esta lista.
+const ARCHITECTURE_BG_LOOP = [
+  'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1920&q=80',
+  'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1920&q=80',
+  'https://images.unsplash.com/photo-1579197647896-90e794118293?auto=format&fit=crop&w=1920&q=80',
+  'https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1920&q=80',
+];
+
 const App = () => {
   // --- CONFIGURAÇÃO DE BLOQUEIO ---
   // Mude para 'false' quando quiser liberar o acesso ao cliente novamente.
@@ -161,6 +170,7 @@ const App = () => {
   const [citySearchQuery, setCitySearchQuery] = useState('');
   const [citySearchResults, setCitySearchResults] = useState<any[]>([]);
   const [isSearchingCity, setIsSearchingCity] = useState(false);
+  const [bgLoopIndex, setBgLoopIndex] = useState(0);
 
   // --- Grid Layout State ---
   const [isEditMode, setIsEditMode] = useState(false);
@@ -222,6 +232,15 @@ const App = () => {
     const theme = getTheme(currentTheme);
     applyTheme(theme);
   }, [currentTheme]);
+
+  // Loop de imagens de arquitetura (home/rooms) — troca a cada 20s
+  useEffect(() => {
+    if (!ARCHITECTURE_BG_LOOP.length) return;
+    const interval = setInterval(() => {
+      setBgLoopIndex(i => i + 1);
+    }, 20000);
+    return () => clearInterval(interval);
+  }, []);
   
   useEffect(() => {
     // Check Protocol and Origin
@@ -571,6 +590,10 @@ const App = () => {
   const getActiveBackgroundImage = () => {
       if (customBackgrounds[activeTab]) {
           return customBackgrounds[activeTab];
+      }
+      // Loop de arquitetura para home/rooms (sem fundo custom): cicla entre as imagens
+      if ((activeTab === 'home' || activeTab === 'rooms') && ARCHITECTURE_BG_LOOP.length) {
+          return ARCHITECTURE_BG_LOOP[bgLoopIndex % ARCHITECTURE_BG_LOOP.length];
       }
       return getDefaultBackgroundImage(activeTab);
   };
@@ -1019,6 +1042,9 @@ const App = () => {
       } else if (type === DeviceType.POOL) {
           name = 'Piscina';
           initialState = { isOn: false, heat0On: 'off', heat0Mode: 'Off', heat0Temp: 26, heat0Setpoint: 28, lights: 'off', filter: 'off', aux1: 'off', aux2: 'off', lightBrightness: 0 } as any;
+      } else if (type === DeviceType.VALVE) {
+          name = 'Nova Válvula';
+          initialState = { isOn: false, valve: 'closed' } as any;
       } else if (type === DeviceType.AVR) {
           name = 'Novo Receiver';
       } else if (type === DeviceType.LOCK) {
@@ -1055,7 +1081,7 @@ const App = () => {
       } else if (activeTab === 'devices') {
           if (type === DeviceType.AC || type === DeviceType.THERMOSTAT) layoutKey = 'devices_climate';
           else if (type === DeviceType.BLIND) layoutKey = 'devices_blinds';
-          else if (type === DeviceType.LOCK || type === DeviceType.WATER || type === DeviceType.SMOKE || type === DeviceType.MOTION || type === DeviceType.PRESENCE) layoutKey = 'devices_security';
+          else if (type === DeviceType.LOCK || type === DeviceType.WATER || type === DeviceType.SMOKE || type === DeviceType.MOTION || type === DeviceType.PRESENCE || type === DeviceType.VALVE) layoutKey = 'devices_security';
           else if (type === DeviceType.POOL) layoutKey = 'devices_pool';
       } else if (activeTab === 'media') {
           layoutKey = 'media';
@@ -2002,7 +2028,7 @@ const App = () => {
     if (activeTab === 'devices') {
         const climateDevices = allDevices.filter(d => (d.type === DeviceType.THERMOSTAT || d.type === DeviceType.AC) && d.roomId !== 'hidden');
         const blindDevices = allDevices.filter(d => d.type === DeviceType.BLIND && d.roomId !== 'hidden');
-        const securityDevices = allDevices.filter(d => (d.type === DeviceType.LOCK || d.type === DeviceType.MOTION || d.type === DeviceType.PRESENCE || d.type === DeviceType.WATER || d.type === DeviceType.SMOKE) && d.roomId !== 'hidden');
+        const securityDevices = allDevices.filter(d => (d.type === DeviceType.LOCK || d.type === DeviceType.MOTION || d.type === DeviceType.PRESENCE || d.type === DeviceType.WATER || d.type === DeviceType.SMOKE || d.type === DeviceType.VALVE) && d.roomId !== 'hidden');
         // v1.6 Premium: Cameras and Energy
         const cameraDevices = allDevices.filter(d => d.type === DeviceType.CAMERA && d.roomId !== 'hidden');
         const energyDevices = allDevices.filter(d => d.type === DeviceType.ENERGY && d.roomId !== 'hidden');
@@ -2041,6 +2067,12 @@ const App = () => {
                                     className="w-full text-left px-4 py-3 text-xs text-white hover:bg-white/10 flex items-center gap-2"
                                 >
                                     <Waves size={14} className="text-sky-400" /> Adicionar Piscina
+                                </button>
+                                <button 
+                                    onClick={() => handleAddVirtualDevice(DeviceType.VALVE)}
+                                    className="w-full text-left px-4 py-3 text-xs text-white hover:bg-white/10 flex items-center gap-2"
+                                >
+                                    <Droplets size={14} className="text-blue-400" /> Adicionar Válvula
                                 </button>
                                 <div className="px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-white/40 border-b border-white/5 border-t border-white/5 mt-1">Segurança</div>
                                 <button 
