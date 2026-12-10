@@ -29,7 +29,7 @@ preferences {
 // ponytail: o instalador descobre a ÚLTIMA versão via GitHub API (releases/latest) em vez de
 // tag hardcoded. Assim o usuário NUNCA mais precisa re-importar o instalador a cada release —
 // só rodar "Verificar Atualizações". Fallback para tag fixa se a API/GitHub falhar.
-@groovy.transform.Field static final String FALLBACK_VERSION = "2.0.17"
+@groovy.transform.Field static final String FALLBACK_VERSION = "2.0.26"
 @groovy.transform.Field static final String GITHUB_API_URL = "https://api.github.com/repos/Domotika/lumina/releases/latest"
 
 def getLatestTag() {
