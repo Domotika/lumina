@@ -1069,12 +1069,16 @@ const App = () => {
     }
     if (!confirm('Importar ambientes do Hubitat? Isso criará novos ambientes baseados nos rooms configurados no seu hub.')) return;
 
-    // Oferece excluir os ambientes de demonstração antes de importar
+    // Oferece excluir os dispositivos e cômodos de demonstração antes de importar
     const mockRoomIds = new Set(MOCK_ROOMS.map(r => r.id));
+    const mockDeviceIds = new Set(Object.keys(MOCK_DEVICES));
     const hasMockRooms = state.rooms.some(r => mockRoomIds.has(r.id));
+    const hasMockDevices = Object.keys(state.devices).some(id => mockDeviceIds.has(id));
     let baseRooms = state.rooms;
-    if (hasMockRooms && confirm('Deseja excluir os ambientes de demonstração antes de importar os ambientes do Hubitat?')) {
+    let removeMockDevices = false;
+    if ((hasMockRooms || hasMockDevices) && confirm('Deseja excluir os dispositivos e cômodos de demonstração antes de importar os ambientes do Hubitat?')) {
       baseRooms = state.rooms.filter(r => !mockRoomIds.has(r.id));
+      removeMockDevices = true;
     }
 
     setImportingRooms(true);
@@ -1095,21 +1099,27 @@ const App = () => {
 
       const removedMock = hasMockRooms && baseRooms !== state.rooms;
 
-      if (newRooms.length === 0 && !removedMock) {
+      if (newRooms.length === 0 && !removedMock && !removeMockDevices) {
         alert('ℹ️ Todos os ambientes do Hubitat já existem no Lumina.');
         return;
       }
       
-      // 3. Atualizar estado (base limpa + novos)
+      // 3. Atualizar estado (base limpa + novos); remove devices demo se pedido
       const allRooms = [...baseRooms, ...newRooms];
-      setState(prev => ({ ...prev, rooms: allRooms }));
+      setState(prev => ({
+        ...prev,
+        rooms: allRooms,
+        devices: removeMockDevices
+          ? Object.fromEntries(Object.entries(prev.devices).filter(([id]) => !mockDeviceIds.has(id)))
+          : prev.devices
+      }));
       saveRooms(allRooms);
       saveDeviceMapping(updatedDeviceMapping);
       triggerAutoSave();
       
       const devicesMapped = Object.keys(updatedDeviceMapping).length;
       const newRoomsMsg = newRooms.length > 0 ? `🏠 Ambientes criados: ${newRooms.length}\n` : '';
-      const removedMsg = removedMock ? '🧹 Ambientes de demonstração excluídos\n' : '';
+      const removedMsg = (removedMock || removeMockDevices) ? '🧹 Dispositivos e cômodos de demonstração excluídos\n' : '';
       alert(`✅ Importação concluída!\n\n${removedMsg}${newRoomsMsg}📱 Dispositivos mapeados: ${devicesMapped}`);
     } catch (e: any) {
       alert(`Erro ao importar: ${e.message}`);
