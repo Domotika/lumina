@@ -15,6 +15,7 @@ import { SoundSmartRemote } from './components/SoundSmartRemote';
 import { DimmerRemote } from './components/DimmerRemote';
 import { ACRemote } from './components/ACRemote';
 import { HubitatCameraCard } from './components/HubitatCameraCard';
+import { PoolControllerCard } from './components/PoolControllerCard';
 import { 
     saveConfig, getConfig, fetchHubitatDevices, testConnection, getHubUid, 
     saveDeviceMapping, getDeviceMapping, saveLogo, getLogo, 
@@ -787,6 +788,7 @@ const App = () => {
         const getDims = (type: DeviceType, availableCols: number) => {
           switch (type) {
             case DeviceType.AC:           return { w: Math.min(2, availableCols), h: 3 };
+            case DeviceType.POOL:         return { w: Math.min(2, availableCols), h: 3 };
             case DeviceType.TV:
             case DeviceType.SAMSUNG_TV:   return { w: Math.min(2, availableCols), h: 2 };
             case DeviceType.AVR:          return { w: Math.min(2, availableCols), h: 2 };
@@ -1453,6 +1455,18 @@ const App = () => {
                             <EnergyCard 
                                 device={device}
                                 onUpdate={handleDeviceUpdate}
+                            />
+                        ) : device.type === DeviceType.POOL ? (
+                            <PoolControllerCard
+                                device={device}
+                                allDevices={allDevices}
+                                rooms={state.rooms}
+                                onUpdate={handleDeviceUpdate}
+                                onDuplicate={handleDuplicateDevice}
+                                onRename={handleRenameDevice}
+                                onAssignAction={handleRoomAssignmentChange}
+                                onDelete={handleDeleteDevice}
+                                onBeforeCommand={() => pausePolling(6000)}
                             />
                         ) : (
                             <DeviceControl 

@@ -224,6 +224,13 @@ const DETECTORS: Record<DeviceType, DetectorRule> = {
     minScore: 10,
     exclusive: false,
   },
+  [DeviceType.POOL]: {
+    // Tholz SmartPool: o PAI declara os atributos heat0* (heat0Mode/heat0On/heat0Setpoint/heat0Temp/heat0T1/heat0T2)
+    attributes: { heat0: 25 },
+    namePatterns: [/tholz/i, /smartpool/i, /piscina/i, /aquecedor/i, /pool/i],
+    minScore: 20,
+    exclusive: false,
+  },
   [DeviceType.DIMMER]: {
     capabilities: { switchlevel: 12, changelevel: 10 },
     attributes: { level: 5 },

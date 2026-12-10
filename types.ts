@@ -28,6 +28,7 @@ export enum DeviceType {
   TEMPERATURE = 'TEMPERATURE', // Temperature sensors (standalone)
   ILLUMINANCE = 'ILLUMINANCE', // Light sensors / Luximeters (Matter, Aqara, etc)
   RGB_CCT = 'RGB_CCT',         // RGB + CCT lights (Gledopto, RGBCCT strips, etc)
+  POOL = 'POOL',               // Tholz SmartPool — controlador de piscina (bombas, RGBW, aquecimento)
 }
 
 export interface HubitatCommand {
@@ -182,6 +183,21 @@ export interface Device {
     colorMode?: string;           // RGB, CT, CCT
     colorName?: string;           // Red, Blue, Warm White, etc
     RGB?: string;                 // hex color #RRGGBB
+
+    // ═══ Tholz SmartPool (controlador de piscina) ═══════════════════════════
+    lights?: string;              // on, off (iluminação)
+    filter?: string;              // on, off (bomba filtro)
+    aux1?: string;                // on, off (saída auxiliar 1)
+    aux2?: string;                // on, off (saída auxiliar 2)
+    aux3?: string;                // on, off (saída auxiliar 3)
+    heat0Mode?: string;           // Off, Ligado, Automático, Econômico, Aquecer, Resfriar
+    heat0On?: string;             // on, off
+    heat0Setpoint?: number;       // °C (setpoint do aquecedor)
+    heat0Temp?: number;           // °C (temperatura principal)
+    heat0T1?: number;             // °C (sensor 1)
+    heat0T2?: number;             // °C (sensor 2)
+    lightBrightness?: number;     // 0-100 (brilho da iluminação)
+    lightColorRGB?: string;       // "R,G,B" (cor atual)
   };
 }
 

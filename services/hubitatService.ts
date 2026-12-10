@@ -695,6 +695,21 @@ const processAttribute = (state: Device['state'], name: string, value: any) => {
   if (name === 'colorMode') state.colorMode = value;
   if (name === 'colorName') state.colorName = value;
   if (name === 'RGB' || name === 'color') state.RGB = value;
+
+  // ═══ Tholz SmartPool (controlador de piscina) ═════════════════════════════
+  if (name === 'lights') state.lights = valStr;
+  if (name === 'filter') state.filter = valStr;
+  if (name === 'aux1') state.aux1 = valStr;
+  if (name === 'aux2') state.aux2 = valStr;
+  if (name === 'aux3') state.aux3 = valStr;
+  if (name === 'heat0Mode') { state.heat0Mode = valStr; state.mode = valStr; }
+  if (name === 'heat0On') { state.heat0On = valStr; state.isOn = valStr === 'on'; }
+  if (name === 'heat0Setpoint') state.heat0Setpoint = typeof value === 'number' ? value : parseFloat(value);
+  if (name === 'heat0Temp') { const t = typeof value === 'number' ? value : parseFloat(value); state.heat0Temp = t; state.temperature = t; }
+  if (name === 'heat0T1') state.heat0T1 = typeof value === 'number' ? value : parseFloat(value);
+  if (name === 'heat0T2') state.heat0T2 = typeof value === 'number' ? value : parseFloat(value);
+  if (name === 'lightBrightness') state.lightBrightness = typeof value === 'number' ? value : parseFloat(value);
+  if (name === 'lightColorRGB') state.lightColorRGB = value;
 };
 
 /**
@@ -731,6 +746,11 @@ export const mapHubitatTypeToAppType = (capabilities: string[] | string, name: s
   // 1. Modelos Específicos (Prioridade Máxima)
   if (lowerModel === 'sml001' || lowerModel === 'sml002') return DeviceType.MOTION;
   if (lowerName.includes('mmwave') || lowerName.includes('radar') || lowerModel.includes('ts0601') || lowerModel.includes('ts0225')) return DeviceType.PRESENCE;
+
+  // Tholz SmartPool — controlador de piscina (PAI declara atributos heat0*: mode/setpoint/temp)
+  // ponytail: heat0* é assinatura única do Tholz; checar ANTES de ColorControl/SwitchLevel
+  // que fariam o PAI cair em LIGHT/DIMMER por causa das capabilities de cor/brilho.
+  if (attrs.some((a: string) => a.includes('heat0'))) return DeviceType.POOL;
 
   // 2. Molsmart IR/RF Remotes (ANTES de sensores para capturar child buttons)
   // Parent device: MolSmart GW8 com PushableButton + TV/Thermostat/Switch
