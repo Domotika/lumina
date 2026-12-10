@@ -582,7 +582,7 @@ const App = () => {
   const getDefaultBackgroundImage = (target: string) => {
       if (target === 'scenes') return 'https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=1920&q=80'; // claquete de cinema
       if (target === 'devices') return 'https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=1920&q=80'; // smarthome/tablet controle
-      if (target === 'media') return 'https://images.unsplash.com/photo-1593784991095-a205069470b6?auto=format&fit=crop&w=1920&q=80'; // TV em sala escura
+      if (target === 'media') return 'https://images.unsplash.com/photo-1670222783941-c1bee0e32c85?auto=format&fit=crop&w=1920&q=80'; // living room HT com TV grande
       if (target === 'rooms') return 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1920&q=80'; // arquitetura moderna
       if (target === 'settings') return 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1920&q=80';
       return 'https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1920&q=80'; // Home
@@ -1091,6 +1091,7 @@ const App = () => {
           else if (type === DeviceType.BLIND) layoutKey = 'devices_blinds';
           else if (type === DeviceType.LOCK || type === DeviceType.WATER || type === DeviceType.SMOKE || type === DeviceType.MOTION || type === DeviceType.PRESENCE || type === DeviceType.VALVE) layoutKey = 'devices_security';
           else if (type === DeviceType.POOL) layoutKey = 'devices_pool';
+          else if (type === DeviceType.PROJECTOR) layoutKey = 'media';
       } else if (activeTab === 'media') {
           layoutKey = 'media';
       }
@@ -2271,7 +2272,7 @@ const App = () => {
 
     // Media Tab
     if (activeTab === 'media') {
-        const mediaDevices = allDevices.filter(d => (d.type === DeviceType.MEDIA || d.type === DeviceType.AVR || d.type === DeviceType.TV || d.type === DeviceType.IR_REMOTE) && d.roomId !== 'hidden');
+        const mediaDevices = allDevices.filter(d => (d.type === DeviceType.MEDIA || d.type === DeviceType.AVR || d.type === DeviceType.TV || d.type === DeviceType.IR_REMOTE || d.type === DeviceType.SAMSUNG_TV || d.type === DeviceType.SOUNDSMART || d.type === DeviceType.PROJECTOR) && d.roomId !== 'hidden');
         return (
             <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20">
                 {renderHeader("Mídia", "Áudio e Vídeo", (
