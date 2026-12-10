@@ -145,26 +145,6 @@ const App = () => {
   const [syncStatus, setSyncStatus] = useState<string>('');
   const [backupJson, setBackupJson] = useState<string>('');
   const [showBackupModal, setShowBackupModal] = useState(false);
-  
-  // Backup App State
-  const [backupAppUrl, setBackupAppUrl] = useState<string>(() => {
-    try { return localStorage.getItem('lumina_backup_app_url') || ''; } catch { return ''; }
-  });
-  const [backupAppToken, setBackupAppToken] = useState<string>(() => {
-    try { return localStorage.getItem('lumina_backup_app_token') || ''; } catch { return ''; }
-  });
-  const [backupAppStatus, setBackupAppStatus] = useState<string>('');
-  const [backupsList, setBackupsList] = useState<any[]>([]);
-  
-  // Auto-backup State
-  const [autoBackupEnabled, setAutoBackupEnabled] = useState<boolean>(() => {
-    try { return localStorage.getItem('lumina_auto_backup') === 'true'; } catch { return false; }
-  });
-  const [maxBackups, setMaxBackups] = useState<number>(() => {
-    try { return parseInt(localStorage.getItem('lumina_max_backups') || '10'); } catch { return 10; }
-  });
-  const autoBackupTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastConfigHash = useRef<string>('');
 
   // --- Weather State ---
   const [weatherConfig, setWeatherConfig] = useState<WeatherConfig | null>(null);
@@ -464,12 +444,6 @@ const App = () => {
         console.log('[Lumina] Auto-sync: Config saved!');
       }
     }, 5000); // 5 seconds debounce
-    
-    // Também agenda auto-backup pro File Manager (se habilitado)
-    // scheduleAutoBackup é definido mais abaixo, mas é hoisted
-    if (typeof scheduleAutoBackup === 'function') {
-      scheduleAutoBackup();
-    }
   };
 
   // v1.6 Premium: Previous sensor states for comparison
@@ -771,250 +745,6 @@ const App = () => {
           manualRestoreInProgress.current = false; // Reset se falhou
           alert('Erro ao restaurar backup. Verifique o formato do JSON.');
       }
-  };
-
-  // ========== BACKUP APP FUNCTIONS ==========
-  const saveBackupAppConfig = () => {
-    if (!backupAppUrl || !backupAppToken) {
-      alert('URL e Token são obrigatórios!');
-      return;
-    }
-    localStorage.setItem('lumina_backup_app_url', backupAppUrl);
-    localStorage.setItem('lumina_backup_app_token', backupAppToken);
-    setBackupAppStatus('✅ Configuração salva!');
-    setTimeout(() => setBackupAppStatus(''), 3000);
-  };
-
-  const isBackupAppConfigured = () => {
-    return !!(backupAppUrl && backupAppToken);
-  };
-
-  // Helper para fazer fetch com proxy CORS quando necessário
-  const BACKUP_PROXY_URL = 'https://lumina-proxy-nine.vercel.app/api/hubitat';
-  
-  const backupFetch = async (endpoint: string, options?: RequestInit) => {
-    // Se é URL do cloud.hubitat.com, usa proxy
-    if (backupAppUrl.includes('cloud.hubitat.com')) {
-      try {
-        // Extrai UUID da URL cloud: https://cloud.hubitat.com/api/{uuid}/apps/{appId}
-        const urlObj = new URL(backupAppUrl);
-        const pathParts = urlObj.pathname.split('/').filter(p => p);
-        // pathParts = ['api', 'uuid', 'apps', 'appId']
-        const uuid = pathParts[1];
-        const basePath = pathParts.slice(2).join('/'); // 'apps/104'
-        const fullPath = `${basePath}${endpoint}`; // 'apps/104/backup'
-        
-        const proxyUrl = `${BACKUP_PROXY_URL}?uuid=${uuid}&path=${encodeURIComponent(fullPath)}&token=${encodeURIComponent(backupAppToken)}`;
-        
-        // Para POST com body grande, usa método POST real no proxy
-        if (options?.method === 'POST' && options?.body) {
-          return await fetch(proxyUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: options.body
-          });
-        }
-        
-        return await fetch(proxyUrl);
-      } catch (e) {
-        console.error('Erro no proxy:', e);
-        throw e;
-      }
-    }
-    
-    // URL local - fetch direto
-    const url = `${backupAppUrl}${endpoint}?access_token=${backupAppToken}`;
-    return await fetch(url, options);
-  };
-
-  const handleBackupAppSave = async () => {
-    if (!isBackupAppConfigured()) {
-      alert('Configure a URL e Token do Backup App primeiro!');
-      return;
-    }
-    
-    setBackupAppStatus('Salvando...');
-    
-    try {
-      const config = JSON.parse(exportFullConfig());
-      
-      const response = await backupFetch('/backup', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ config })
-      });
-      
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      
-      const result = await response.json();
-      
-      if (result.success) {
-        setBackupAppStatus(`✅ Salvo: ${result.filename}`);
-      } else {
-        throw new Error(result.error || 'Erro desconhecido');
-      }
-    } catch (error: any) {
-      setBackupAppStatus(`❌ Erro: ${error.message}`);
-    }
-    
-    setTimeout(() => setBackupAppStatus(''), 5000);
-  };
-
-  const handleBackupAppList = async () => {
-    if (!isBackupAppConfigured()) return;
-    
-    try {
-      const response = await backupFetch('/backup/list');
-      const result = await response.json();
-      
-      if (result.success) {
-        setBackupsList(result.backups || []);
-      }
-    } catch (error) {
-      console.error('Erro ao listar backups:', error);
-    }
-  };
-
-  const handleBackupAppRestore = async (filename: string) => {
-    if (!confirm(`Restaurar backup "${filename}"?\n\nIsso substituirá a configuração atual.`)) return;
-    
-    setBackupAppStatus('Restaurando...');
-    
-    try {
-      const response = await backupFetch(`/backup/load/${encodeURIComponent(filename)}`);
-      const result = await response.json();
-      
-      if (result.success && result.config) {
-        // Bloqueia auto-sync
-        manualRestoreInProgress.current = true;
-        cloudSyncDone.current = true;
-        disableAutoSync();
-        
-        // Importa
-        const success = importFullConfig(JSON.stringify(result.config));
-        if (success) {
-          setState(prev => ({ ...prev, rooms: getSavedRooms() || MOCK_ROOMS }));
-          setCustomBackgrounds(getBackgroundMapping());
-          setCustomRoomImages(getRoomImageMapping());
-          setLayouts(getLayouts());
-          setBackupAppStatus('✅ Restaurado! Recarregue a página.');
-        }
-      } else {
-        throw new Error(result.error || 'Erro ao carregar');
-      }
-    } catch (error: any) {
-      setBackupAppStatus(`❌ ${error.message}`);
-    }
-  };
-
-  // ========== AUTO-BACKUP FUNCTIONS ==========
-  
-  // Gera hash simples da config pra detectar mudanças
-  const getConfigHash = () => {
-    const config = exportFullConfig();
-    let hash = 0;
-    for (let i = 0; i < config.length; i++) {
-      const char = config.charCodeAt(i);
-      hash = ((hash << 5) - hash) + char;
-      hash = hash & hash;
-    }
-    return hash.toString();
-  };
-
-  // Deleta backups antigos mantendo apenas os N mais recentes
-  const cleanupOldBackups = async (backups: any[], keepCount: number) => {
-    if (backups.length <= keepCount) return;
-    
-    // Ordena por data (mais recente primeiro)
-    const sorted = [...backups].sort((a, b) => 
-      new Date(b.date).getTime() - new Date(a.date).getTime()
-    );
-    
-    // Deleta os excedentes
-    const toDelete = sorted.slice(keepCount);
-    for (const backup of toDelete) {
-      try {
-        await backupFetch(`/backup/delete/${encodeURIComponent(backup.name)}`, { method: 'DELETE' });
-        console.log(`[Lumina] Auto-backup: deleted old backup ${backup.name}`);
-      } catch (e) {
-        console.warn(`[Lumina] Failed to delete old backup ${backup.name}`, e);
-      }
-    }
-  };
-
-  // Executa auto-backup se houver mudanças
-  const performAutoBackup = async () => {
-    if (!isBackupAppConfigured() || !autoBackupEnabled) return;
-    
-    const currentHash = getConfigHash();
-    if (currentHash === lastConfigHash.current) {
-      console.log('[Lumina] Auto-backup: no changes detected');
-      return;
-    }
-    
-    console.log('[Lumina] Auto-backup: changes detected, saving...');
-    
-    try {
-      const config = JSON.parse(exportFullConfig());
-      const response = await backupFetch('/backup', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ config })
-      });
-      
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      
-      const result = await response.json();
-      if (result.success) {
-        lastConfigHash.current = currentHash;
-        console.log(`[Lumina] Auto-backup: saved ${result.filename}`);
-        
-        // Cleanup old backups
-        const listResponse = await backupFetch('/backup/list');
-        const listResult = await listResponse.json();
-        if (listResult.success && listResult.backups) {
-          await cleanupOldBackups(listResult.backups, maxBackups);
-          setBackupsList(listResult.backups.slice(0, maxBackups));
-        }
-      }
-    } catch (error) {
-      console.error('[Lumina] Auto-backup error:', error);
-    }
-  };
-
-  // Agenda auto-backup com debounce de 5 minutos
-  const scheduleAutoBackup = () => {
-    if (!autoBackupEnabled || !isBackupAppConfigured()) return;
-    
-    if (autoBackupTimer.current) {
-      clearTimeout(autoBackupTimer.current);
-    }
-    
-    autoBackupTimer.current = setTimeout(() => {
-      performAutoBackup();
-    }, 5 * 60 * 1000); // 5 minutos
-  };
-
-  // Toggle auto-backup
-  const toggleAutoBackup = (enabled: boolean) => {
-    setAutoBackupEnabled(enabled);
-    localStorage.setItem('lumina_auto_backup', enabled.toString());
-    
-    if (enabled) {
-      lastConfigHash.current = getConfigHash(); // Marca config atual como baseline
-      console.log('[Lumina] Auto-backup enabled');
-    } else {
-      if (autoBackupTimer.current) {
-        clearTimeout(autoBackupTimer.current);
-      }
-      console.log('[Lumina] Auto-backup disabled');
-    }
-  };
-
-  // Atualiza limite de backups
-  const updateMaxBackups = (count: number) => {
-    setMaxBackups(count);
-    localStorage.setItem('lumina_max_backups', count.toString());
   };
 
   // Grid Layout Handler - Modified to support Sections
@@ -2598,130 +2328,25 @@ const App = () => {
                         <div className="space-y-4 mb-8 border-b border-white/10 pb-8">
                             <h2 className="text-xl font-light flex items-center gap-2"><Cloud size={20} /> Nuvem & Backup</h2>
                             
-                            {/* Backup App Section */}
+                            {/* Backup no File Manager do Hub */}
                             <div className="bg-white/5 border border-white/10 rounded-xl p-4 space-y-3">
                                 <div className="flex items-center justify-between">
                                     <span className="text-sm font-medium flex items-center gap-2">
-                                        <Database size={16} className="text-blue-400" /> Lumina Backup App
+                                        <Database size={16} className="text-blue-400" /> Backup no Hub
                                     </span>
-                                    {isBackupAppConfigured() ? (
-                                        <span className="text-[10px] px-2 py-1 bg-green-500/20 text-green-300 rounded-full">Conectado</span>
-                                    ) : (
-                                        <span className="text-[10px] px-2 py-1 bg-orange-500/20 text-orange-300 rounded-full">Não configurado</span>
-                                    )}
                                 </div>
-                                
-                                <div className="space-y-2">
-                                    <input 
-                                        type="text" 
-                                        value={backupAppUrl} 
-                                        onChange={(e) => setBackupAppUrl(e.target.value)}
-                                        placeholder="URL do App (ex: http://192.168.1.100/apps/api/123)"
-                                        className="w-full bg-black/30 border border-white/10 rounded-lg p-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-blue-500/50"
-                                    />
-                                    <input 
-                                        type="text" 
-                                        value={backupAppToken} 
-                                        onChange={(e) => setBackupAppToken(e.target.value)}
-                                        placeholder="Access Token"
-                                        className="w-full bg-black/30 border border-white/10 rounded-lg p-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-blue-500/50"
-                                    />
-                                    <button 
-                                        onClick={saveBackupAppConfig}
-                                        className="w-full bg-blue-600/20 hover:bg-blue-600/30 text-blue-200 border border-blue-500/30 p-2 rounded-lg text-xs font-medium transition-colors"
-                                    >
-                                        💾 Salvar Configuração
-                                    </button>
+                                <p className="text-[10px] text-white/40 leading-relaxed">
+                                    Salva a configuração completa (fundos, imagens, cômodos, dispositivos) num arquivo no File Manager do hub. Funciona na rede local do hub.
+                                </p>
+                                <div className="flex gap-2">
+                                    <button onClick={handleCloudUpload} className="flex-1 bg-green-600/20 hover:bg-green-600/30 text-green-200 border border-green-500/30 p-3 rounded-lg flex flex-col items-center gap-1 transition-colors"><Upload size={16} /><span className="text-[10px] uppercase font-medium">Salvar no Hub</span></button>
+                                    <button onClick={handleCloudDownload} className="flex-1 bg-blue-600/20 hover:bg-blue-600/30 text-blue-200 border border-blue-500/30 p-3 rounded-lg flex flex-col items-center gap-1 transition-colors"><Download size={16} /><span className="text-[10px] uppercase font-medium">Restaurar</span></button>
+                                    <button onClick={handleGenerateBackup} className="flex-1 bg-white/5 hover:bg-white/10 border border-white/10 p-3 rounded-lg flex flex-col items-center gap-1 transition-colors text-white/60 hover:text-white"><Settings size={16} /><span className="text-[10px] uppercase font-medium">Cópia Manual</span></button>
                                 </div>
-                                
-                                {isBackupAppConfigured() && (
-                                    <div className="flex gap-2 pt-2 border-t border-white/10">
-                                        <button 
-                                            onClick={handleBackupAppSave}
-                                            className="flex-1 bg-green-600/20 hover:bg-green-600/30 text-green-200 border border-green-500/30 p-2 rounded-lg text-xs font-medium transition-colors"
-                                        >
-                                            📤 Salvar Backup
-                                        </button>
-                                        <button 
-                                            onClick={handleBackupAppList}
-                                            className="flex-1 bg-purple-600/20 hover:bg-purple-600/30 text-purple-200 border border-purple-500/30 p-2 rounded-lg text-xs font-medium transition-colors"
-                                        >
-                                            📋 Listar Backups
-                                        </button>
-                                    </div>
-                                )}
-                                
-                                {backupAppStatus && (
-                                    <p className="text-xs text-center text-white/80 animate-pulse">{backupAppStatus}</p>
-                                )}
-                                
-                                {backupsList.length > 0 && (
-                                    <div className="max-h-40 overflow-y-auto custom-scrollbar space-y-1 pt-2 border-t border-white/10">
-                                        <p className="text-[10px] text-white/40 uppercase">Backups Disponíveis</p>
-                                        {backupsList.map((b: any) => (
-                                            <div key={b.name} className="flex items-center justify-between p-2 bg-black/20 rounded-lg">
-                                                <div>
-                                                    <p className="text-xs text-white/80">{b.name}</p>
-                                                    <p className="text-[10px] text-white/40">{b.date}</p>
-                                                </div>
-                                                <button 
-                                                    onClick={() => handleBackupAppRestore(b.name)}
-                                                    className="px-2 py-1 bg-blue-500/20 text-blue-200 rounded text-[10px] hover:bg-blue-500/30"
-                                                >
-                                                    Restaurar
-                                                </button>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                                
-                                {/* Auto-backup Settings */}
-                                {isBackupAppConfigured() && (
-                                    <div className="pt-3 border-t border-white/10 space-y-3">
-                                        <div className="flex items-center justify-between">
-                                            <div>
-                                                <p className="text-sm font-medium">🔄 Backup Automático</p>
-                                                <p className="text-[10px] text-white/40">Salva automaticamente após mudanças</p>
-                                            </div>
-                                            <button
-                                                onClick={() => toggleAutoBackup(!autoBackupEnabled)}
-                                                className={`w-12 h-6 rounded-full transition-colors ${autoBackupEnabled ? 'bg-green-500' : 'bg-white/20'}`}
-                                            >
-                                                <div className={`w-5 h-5 bg-white rounded-full shadow transition-transform ${autoBackupEnabled ? 'translate-x-6' : 'translate-x-0.5'}`} />
-                                            </button>
-                                        </div>
-                                        
-                                        {autoBackupEnabled && (
-                                            <div className="flex items-center justify-between">
-                                                <span className="text-xs text-white/60">Manter últimos:</span>
-                                                <select
-                                                    value={maxBackups}
-                                                    onChange={(e) => updateMaxBackups(parseInt(e.target.value))}
-                                                    className="bg-black/30 border border-white/10 rounded-lg px-2 py-1 text-xs text-white focus:outline-none"
-                                                >
-                                                    <option value="5">5 backups</option>
-                                                    <option value="10">10 backups</option>
-                                                    <option value="20">20 backups</option>
-                                                    <option value="50">50 backups</option>
-                                                </select>
-                                            </div>
-                                        )}
-                                    </div>
-                                )}
+                                {syncStatus && <p className="text-center text-xs text-white/80 animate-pulse">{syncStatus}</p>}
                             </div>
-                            
-                            {/* Backup no File Manager do Hub */}
-                            <p className="text-[10px] text-white/40 leading-relaxed mt-4">
-                                Backup da configuração no hub (arquivo no File Manager):
-                            </p>
-                            <div className="flex gap-2">
-                                <button onClick={handleCloudUpload} className="flex-1 bg-white/5 hover:bg-white/10 border border-white/10 p-2 rounded-lg flex flex-col items-center gap-1 transition-colors text-white/60 hover:text-white"><Upload size={14} /><span className="text-[8px] uppercase">Enviar</span></button>
-                                <button onClick={handleCloudDownload} className="flex-1 bg-white/5 hover:bg-white/10 border border-white/10 p-2 rounded-lg flex flex-col items-center gap-1 transition-colors text-white/60 hover:text-white"><Download size={14} /><span className="text-[8px] uppercase">Baixar</span></button>
-                                <button onClick={handleGenerateBackup} className="flex-1 bg-white/5 hover:bg-white/10 border border-white/10 p-2 rounded-lg flex flex-col items-center gap-1 transition-colors text-white/60 hover:text-white"><Settings size={14} /><span className="text-[8px] uppercase">Manual</span></button>
-                            </div>
-                            
+
                             <button onClick={() => { clearDeviceTypeCache(); alert('Cache de tipos limpo! Clique em "Atualizar" para re-detectar os dispositivos.'); }} className="w-full mt-3 bg-orange-500/10 hover:bg-orange-500/20 text-orange-200 border border-orange-500/20 p-3 rounded-lg flex items-center justify-center gap-2 transition-colors"><RefreshCcw size={16} /><span className="text-xs font-medium">Re-detectar Tipos de Dispositivos</span></button>
-                            {syncStatus && <p className="text-center text-xs text-white/80 animate-pulse mt-2">{syncStatus}</p>}
                         </div>
                         
                         {/* 3D Model Manager Section */}
