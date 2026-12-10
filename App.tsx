@@ -50,7 +50,7 @@ import {
   getWeather, searchCity, getSavedWeatherConfig, saveWeatherConfig, getWeatherInfo, getDayName,
   WeatherConfig, WeatherData 
 } from './services/weatherService';
-import { ArrowLeft, Home, Grid, Settings, Zap, Shield, Thermometer, Save, X, LayoutDashboard, CloudSun, Droplets, Wind, Sun, CheckCircle, AlertTriangle, Wifi, Globe, Lock, WifiOff, Copy, Sliders, EyeOff, ChevronRight, ChevronUp, ChevronDown, Image as ImageIcon, Trash2, Upload, PenLine, Camera, Plus, LayoutTemplate, RefreshCcw, Cloud, Download, Terminal, MapPin, Search, Ban, Tv, Blinds, Layout, Layers, Bell, Star, Database, Box, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Home, Grid, Settings, Zap, Shield, Thermometer, Save, X, LayoutDashboard, CloudSun, Droplets, Wind, Sun, CheckCircle, AlertTriangle, Wifi, Globe, Lock, WifiOff, Copy, Sliders, EyeOff, ChevronRight, ChevronUp, ChevronDown, Image as ImageIcon, Trash2, Upload, PenLine, Camera, Plus, LayoutTemplate, RefreshCcw, Cloud, Download, Terminal, MapPin, Search, Ban, Tv, Blinds, Layout, Layers, Bell, Star, Database, Box, ExternalLink, Waves } from 'lucide-react';
 import HouseViewer3D from './components/3d/HouseViewer3D';
 import FloorplanEditor from './components/FloorplanEditor';
 import { getActiveModel, getModelUrl } from './services/model3dService';
@@ -961,6 +961,9 @@ const App = () => {
       } else if (type === DeviceType.AC) {
           name = 'Novo Ar Condicionado';
           initialState = { isOn: false, mode: 'off', setpoint: 24, temperature: 24, fanMode: 'auto' } as any;
+      } else if (type === DeviceType.POOL) {
+          name = 'Piscina';
+          initialState = { isOn: false, heat0On: 'off', heat0Mode: 'Off', heat0Temp: 26, heat0Setpoint: 28, lights: 'off', filter: 'off', aux1: 'off', aux2: 'off', lightBrightness: 0 } as any;
       } else if (type === DeviceType.AVR) {
           name = 'Novo Receiver';
       } else if (type === DeviceType.LOCK) {
@@ -1961,6 +1964,12 @@ const App = () => {
                                     className="w-full text-left px-4 py-3 text-xs text-white hover:bg-white/10 flex items-center gap-2"
                                 >
                                     <Blinds size={14} className="text-green-400" /> Adicionar Persiana
+                                </button>
+                                <button 
+                                    onClick={() => handleAddVirtualDevice(DeviceType.POOL)}
+                                    className="w-full text-left px-4 py-3 text-xs text-white hover:bg-white/10 flex items-center gap-2"
+                                >
+                                    <Waves size={14} className="text-sky-400" /> Adicionar Piscina
                                 </button>
                                 <div className="px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-white/40 border-b border-white/5 border-t border-white/5 mt-1">Segurança</div>
                                 <button 
