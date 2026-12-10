@@ -25,13 +25,34 @@ preferences {
     page(name: "aboutPage")
 }
 
-@groovy.transform.Field static final String LUMINA_VERSION = "2.0.17"
 @groovy.transform.Field static final String LUMINA_FILENAME = "Lumina.html"
-// ponytail: usa tag imutável, não 'main' — raw.githubusercontent cacheia 'main' por horas
-// e o integrador baixa versão velha. A cada release, atualizar LUMINA_VERSION + a tag na URL.
-// Sempre usar nome de tag NOVO (nunca reusar um nome que já existiu — o CDN cacheia o antigo).
-@groovy.transform.Field static final String GITHUB_RAW_URL = "https://raw.githubusercontent.com/Domotika/lumina/v2.0.17/dist/index.html"
-@groovy.transform.Field static final String GITHUB_VERSION_URL = "https://raw.githubusercontent.com/Domotika/lumina/v2.0.17/version.txt"
+// ponytail: o instalador descobre a ÚLTIMA versão via GitHub API (releases/latest) em vez de
+// tag hardcoded. Assim o usuário NUNCA mais precisa re-importar o instalador a cada release —
+// só rodar "Verificar Atualizações". Fallback para tag fixa se a API/GitHub falhar.
+@groovy.transform.Field static final String FALLBACK_VERSION = "2.0.17"
+@groovy.transform.Field static final String GITHUB_API_URL = "https://api.github.com/repos/Domotika/lumina/releases/latest"
+
+def getLatestTag() {
+    try {
+        def params = [uri: GITHUB_API_URL, contentType: "application/json", timeout: 30]
+        def tag = ""
+        httpGet(params) { resp ->
+            if (resp.status == 200) {
+                def data = resp.data
+                if (data instanceof Map && data.tag_name) { tag = data.tag_name.toString() }
+            }
+        }
+        return tag
+    } catch (e) {
+        log.error "Erro ao buscar última versão: ${e.message}"
+        return ""
+    }
+}
+
+def resolveTag() {
+    def tag = getLatestTag()
+    return (tag && tag.startsWith("v")) ? tag : FALLBACK_VERSION
+}
 
 def mainPage() {
     dynamicPage(name: "mainPage", title: "", install: true, uninstall: true) {
@@ -63,7 +84,7 @@ def mainPage() {
                     <strong>Status do Dashboard:</strong>
                     <span class="lumina-status ${statusClass}">${statusText}</span><br><br>
                     ${installed ? "<strong>Arquivo:</strong> ${installedFile?.name}<br><br>" : ""}
-                    <strong>Versão do Instalador:</strong> ${LUMINA_VERSION}
+                    <strong>Versão Disponível:</strong> ${resolveTag()}
                 </div>
             """
             if (installed && installedFile) {
@@ -221,8 +242,10 @@ def listFiles() {
 
 def downloadAndInstall() {
     try {
-        log.info "Baixando Lumina Dashboard..."
-        def params = [uri: GITHUB_RAW_URL, contentType: "text/plain", timeout: 60]
+        def tag = resolveTag()
+        def rawUrl = "https://raw.githubusercontent.com/Domotika/lumina/${tag}/dist/index.html"
+        log.info "Baixando Lumina Dashboard ${tag}..."
+        def params = [uri: rawUrl, contentType: "text/plain", timeout: 60]
         def htmlContent = ""
         httpGet(params) { resp ->
             if (resp.status == 200) {
@@ -238,7 +261,7 @@ def downloadAndInstall() {
         def uploadResult = uploadFile(LUMINA_FILENAME, htmlContent)
         if (uploadResult) {
             log.info "Lumina Dashboard instalado com sucesso!"
-            return [success: true, message: "Versão ${LUMINA_VERSION} instalada com sucesso! (${htmlContent.length()} bytes)"]
+            return [success: true, message: "Versão ${tag} instalada com sucesso! (${htmlContent.length()} bytes)"]
         } else {
             return [success: false, message: "Falha ao salvar arquivo no File Manager"]
         }
@@ -269,7 +292,7 @@ def updated() {
 }
 
 def initialize() {
-    log.info "Lumina Installer inicializado - Versão ${LUMINA_VERSION}"
+    log.info "Lumina Installer inicializado - Versão ${resolveTag()}"
 }
 
 def uninstalled() {
