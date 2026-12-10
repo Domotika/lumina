@@ -780,23 +780,41 @@ const App = () => {
         triggerAutoSave();
     };
 
+  const getDimsForType = (type: DeviceType, availableCols: number) => {
+    switch (type) {
+      case DeviceType.AC:           return { w: Math.min(2, availableCols), h: 3 };
+      case DeviceType.POOL:         return { w: Math.min(2, availableCols), h: 3 };
+      case DeviceType.TV:
+      case DeviceType.SAMSUNG_TV:   return { w: Math.min(2, availableCols), h: 2 };
+      case DeviceType.AVR:          return { w: Math.min(2, availableCols), h: 2 };
+      case DeviceType.SOUNDSMART:   return { w: Math.min(2, availableCols), h: 2 };
+      case DeviceType.IR_REMOTE:    return { w: Math.min(2, availableCols), h: 2 };
+      case DeviceType.RGB_CCT:      return { w: Math.min(2, availableCols), h: 2 };
+      case DeviceType.DIMMER:       return { w: 1, h: 1 };
+      default:                      return { w: 1, h: 1 };
+    }
+  };
+
+  // Detecta se o layout salvo tem algum item com dimensão AQUÉM do que o tipo exige hoje
+  // (card foi bumpado de 1x1 → 2x2 em release nova, mas o layout salvo ainda tem o w/h antigo).
+  // Regenera nesse caso, senão o card fica espremido pra sempre até o usuário apagar o layout.
+  const layoutNeedsRegen = (devices: Device[], savedLg: any[]): boolean => {
+    for (const item of savedLg) {
+      const dev = devices.find(d => d.id === item.i);
+      if (!dev) continue;
+      const want = getDimsForType(dev.type, 4);
+      if (item.w < want.w || item.h < want.h) return true;
+    }
+    return false;
+  };
+
   const generateDefaultLayout = (devices: any[], keyPrefix: string, cols: number = 4) => {
         // Usa um array para rastrear a altura máxima ocupada em cada coluna
         const columnHeights: number[] = new Array(cols).fill(0);
 
         // Dimensões por tipo de dispositivo
         const getDims = (type: DeviceType, availableCols: number) => {
-          switch (type) {
-            case DeviceType.AC:           return { w: Math.min(2, availableCols), h: 3 };
-            case DeviceType.POOL:         return { w: Math.min(2, availableCols), h: 3 };
-            case DeviceType.TV:
-            case DeviceType.SAMSUNG_TV:   return { w: Math.min(2, availableCols), h: 2 };
-            case DeviceType.AVR:          return { w: Math.min(2, availableCols), h: 2 };
-            case DeviceType.SOUNDSMART:   return { w: Math.min(2, availableCols), h: 2 };
-            case DeviceType.IR_REMOTE:    return { w: Math.min(2, availableCols), h: 2 };
-            case DeviceType.DIMMER:       return { w: 1, h: 1 };
-            default:                      return { w: 1, h: 1 };
-          }
+          return getDimsForType(type, availableCols);
         };
 
         return devices.map((d, index) => {
@@ -1348,7 +1366,7 @@ const App = () => {
           !Array.isArray(currentResponsive) &&
           ('lg' in currentResponsive || 'md' in currentResponsive);
 
-        if (!currentResponsive.lg || currentResponsive.lg.length === 0 || currentResponsive.lg.length < devices.length) {
+        if (!currentResponsive.lg || currentResponsive.lg.length === 0 || currentResponsive.lg.length < devices.length || layoutNeedsRegen(devices, currentResponsive.lg)) {
             // Gera layouts responsivos para todos os breakpoints
             responsiveLayouts = generateResponsiveLayouts(devices, layoutKey);
         } else if (hasResponsiveFormat) {
