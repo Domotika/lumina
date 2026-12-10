@@ -198,7 +198,7 @@ def isLuminaInstalled() {
 def findInstalledLumina() {
     try {
         def files = listFiles()
-        return files?.find { it.name?.toLowerCase()?.contains("lumina") && it.name?.endsWith(".html") }
+        return files?.find { it.name?.toLowerCase()?.contains("lumina") && it.name?.toLowerCase()?.endsWith(".html") }
     } catch (e) {
         log.error "Erro ao buscar Lumina: ${e.message}"
         return null
@@ -209,7 +209,17 @@ def listFiles() {
     try {
         def params = [uri: "http://127.0.0.1:8080", path: "/hub/fileManager/json", contentType: "application/json", timeout: 30]
         def files = []
-        httpGet(params) { resp -> if (resp.status == 200) { files = resp.data } }
+        httpGet(params) { resp ->
+            if (resp.status == 200) {
+                // resp.data é um mapa { files: [...], freeSpace: ... }, não um array
+                def data = resp.data
+                if (data instanceof Map && data.files instanceof List) {
+                    files = data.files
+                } else if (data instanceof List) {
+                    files = data
+                }
+            }
+        }
         return files
     } catch (e) {
         log.error "Erro ao listar arquivos: ${e.message}"
