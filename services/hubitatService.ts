@@ -87,6 +87,27 @@ export const getConfig = (): HubitatConfig | null => {
   return data ? JSON.parse(data) : null;
 };
 
+/**
+ * Retorna o UUID fixo do hub (hubUID). Prefere o que já está salvo no config;
+ * se não tiver (ou no modo local sem hubUuid), busca em /hub/details/json.
+ * Esse UUID é o mesmo no acesso Local e Cloud — identidade única do hub.
+ */
+export const getHubUid = async (config: HubitatConfig): Promise<string> => {
+  if (config.hubUuid) return config.hubUuid;
+  const ip = config.hubIp?.trim();
+  if (!ip) return '';
+  const base = ip.startsWith('http') ? ip : `http://${ip}`;
+  try {
+    const res = await fetch(`${base.replace(/\/$/, '')}/hub/details/json`, { cache: 'no-store' });
+    if (!res.ok) return '';
+    const data = await res.json();
+    return data?.hubUID || '';
+  } catch (e) {
+    console.error('[Lumina] Falha ao buscar hubUID:', e);
+    return '';
+  }
+};
+
 // --- Custom Virtual Devices Logic ---
 export const getCustomDevices = (): Record<string, Device> => {
   const data = localStorage.getItem(CUSTOM_DEVICES_KEY);

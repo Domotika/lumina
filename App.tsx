@@ -16,7 +16,7 @@ import { DimmerRemote } from './components/DimmerRemote';
 import { ACRemote } from './components/ACRemote';
 import { HubitatCameraCard } from './components/HubitatCameraCard';
 import { 
-    saveConfig, getConfig, fetchHubitatDevices, testConnection, 
+    saveConfig, getConfig, fetchHubitatDevices, testConnection, getHubUid, 
     saveDeviceMapping, getDeviceMapping, saveLogo, getLogo, 
     saveActionMapping, getActionMapping, getNameMapping, saveNameMapping,
     saveBackgroundMapping, getBackgroundMapping, saveRoomImageMapping, getRoomImageMapping,
@@ -273,7 +273,7 @@ const App = () => {
           
           // Apply license if provided
           if (setupConfig.license) {
-            saveLicense(setupConfig.license, newConfig.accessToken);
+            saveLicense(setupConfig.license);
             console.log('[Lumina] Auto-setup: License applied!');
           }
         }
@@ -290,30 +290,40 @@ const App = () => {
     if (savedConfig) {
       setConfigForm(savedConfig);
       
-      // Check Registration
-      if (savedConfig.accessToken) {
-          const registered = isAppRegistered(savedConfig.accessToken);
-          if (registered) {
-              setIsRegistered(true);
-          } else if (savedConfig.hubIp) {
-              // Não registrado no localStorage — tenta ler a licença persistida no hub
-              getLicenseFromHub(savedConfig.hubIp).then(hubLicense => {
-                  if (hubLicense && validateLicense(savedConfig.accessToken, hubLicense)) {
-                      saveLicense(hubLicense);
-                      setIsRegistered(true);
-                      console.log('[Lumina] Licença restaurada do hub');
-                  } else {
-                      setInstallId(generateInstallId(savedConfig.accessToken));
-                      setShowRegistrationModal(true);
+      // Check Registration (baseada no hubUid, não no accessToken)
+      if (savedConfig.accessToken || savedConfig.hubUuid || savedConfig.hubIp) {
+          getHubUid(savedConfig).then(hubUid => {
+              if (hubUid) {
+                  // Guarda o uuid no config pra não precisar buscar de novo
+                  if (!savedConfig.hubUuid) {
+                      const updated = { ...savedConfig, hubUuid: hubUid };
+                      setConfigForm(updated);
+                      saveConfig(updated);
                   }
-              }).catch(() => {
-                  setInstallId(generateInstallId(savedConfig.accessToken));
+              }
+              const registered = hubUid ? isAppRegistered(hubUid) : false;
+              if (registered) {
+                  setIsRegistered(true);
+              } else if (savedConfig.hubIp) {
+                  // Não registrado no localStorage — tenta ler a licença persistida no hub
+                  getLicenseFromHub(savedConfig.hubIp).then(hubLicense => {
+                      if (hubLicense && hubUid && validateLicense(hubUid, hubLicense)) {
+                          saveLicense(hubLicense);
+                          setIsRegistered(true);
+                          console.log('[Lumina] Licença restaurada do hub');
+                      } else {
+                          setInstallId(generateInstallId(hubUid));
+                          setShowRegistrationModal(true);
+                      }
+                  }).catch(() => {
+                      setInstallId(generateInstallId(hubUid));
+                      setShowRegistrationModal(true);
+                  });
+              } else {
+                  setInstallId(generateInstallId(hubUid));
                   setShowRegistrationModal(true);
-              });
-          } else {
-              setInstallId(generateInstallId(savedConfig.accessToken));
-              setShowRegistrationModal(true);
-          }
+              }
+          });
       }
     }
 
@@ -654,18 +664,27 @@ const App = () => {
   };
 
   const handleSaveSettings = async () => {
-    saveConfig(configForm);
+    // Garante o hubUid salvo (busca se não tiver) antes de checar registro
+    let workingConfig = configForm;
+    if (!workingConfig.hubUuid && (workingConfig.hubIp || workingConfig.useCloud)) {
+        const uid = await getHubUid(workingConfig);
+        if (uid) {
+            workingConfig = { ...workingConfig, hubUuid: uid };
+            setConfigForm(workingConfig);
+        }
+    }
+    saveConfig(workingConfig);
     
-    if (configForm.enableLock === false) {
+    if (workingConfig.enableLock === false) {
         setIsLocked(false);
     }
     
-    // Check Registration on Save
-    if (configForm.accessToken) {
-        const registered = isAppRegistered(configForm.accessToken);
+    // Check Registration on Save (baseada no hubUid)
+    if (workingConfig.hubUuid) {
+        const registered = isAppRegistered(workingConfig.hubUuid);
         setIsRegistered(registered);
         if (!registered) {
-            setInstallId(generateInstallId(configForm.accessToken));
+            setInstallId(generateInstallId(workingConfig.hubUuid));
             setShowRegistrationModal(true);
             setConnectionStatus({ status: 'idle' }); // Don't connect if not registered
             return;
@@ -1779,8 +1798,8 @@ const App = () => {
   }
 
   const handleRegistration = () => {
-      // Validate using the service
-      if (validateLicense(configForm.accessToken, registrationKey)) {
+      // Validate using the service (baseada no hubUid)
+      if (configForm.hubUuid && validateLicense(configForm.hubUuid, registrationKey)) {
           saveLicense(registrationKey);
           setIsRegistered(true);
           setShowRegistrationModal(false);

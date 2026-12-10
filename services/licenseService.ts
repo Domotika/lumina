@@ -13,12 +13,12 @@ const djb2Hash = (str: string): string => {
   return Math.abs(hash).toString(16).toUpperCase().padStart(8, 'X');
 };
 
-export const generateInstallId = (token: string): string => {
-  if (!token) return 'LUM-XXXX-XXXX';
-  // Use the token to generate a unique ID
-  // We use the same hash function to get a consistent 8-char hex
-  const hash = djb2Hash(token); 
-  // Format: LUM-XXXX-XXXX
+export const generateInstallId = (hubUid: string): string => {
+  if (!hubUid) return 'LUM-XXXX-XXXX';
+  // Usa o UUID fixo do hub (hubUID de /hub/details/json), NÃO o accessToken.
+  // Assim a licença vale pro hub inteiro: mesmo installId em Local e Cloud,
+  // e regenerar o token do Maker API não quebra a ativação.
+  const hash = djb2Hash(hubUid.toLowerCase());
   return `LUM-${hash.substring(0, 4)}-${hash.substring(4, 8)}`;
 };
 
@@ -31,9 +31,9 @@ export const generateLicenseKey = (installId: string): string => {
   return `${hex.substring(0, 4)}-${hex.substring(4, 8)}-${hex.substring(0, 2)}${hex.substring(6, 8)}`;
 };
 
-export const validateLicense = (token: string, key: string): boolean => {
-  if (!token || !key) return false;
-  const installId = generateInstallId(token);
+export const validateLicense = (hubUid: string, key: string): boolean => {
+  if (!hubUid || !key) return false;
+  const installId = generateInstallId(hubUid);
   const expectedKey = generateLicenseKey(installId);
   
   // Normalize keys (remove dashes, uppercase) for comparison if needed, 
@@ -49,10 +49,10 @@ export const getSavedLicense = (): string | null => {
   return localStorage.getItem(LICENSE_STORAGE_KEY);
 };
 
-export const isAppRegistered = (token: string): boolean => {
+export const isAppRegistered = (hubUid: string): boolean => {
     const savedKey = getSavedLicense();
     if (!savedKey) return false;
-    return validateLicense(token, savedKey);
+    return validateLicense(hubUid, savedKey);
 };
 
 // ═══════════════════════════════════════════════════════════════════════════
