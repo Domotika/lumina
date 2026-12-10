@@ -1222,11 +1222,21 @@ export const removeCamera = (cameraId: string): boolean => {
 };
 
 export const getCameras = (): IPCamera[] => {
-  return getCamerasConfig().cameras;
+  // ponytail: dados de versões antigas podem vir sem streamType/refreshInterval;
+  // sanitiza na leitura pra um objeto corrompido no localStorage não derrubar o render inteiro.
+  return getCamerasConfig().cameras
+    .filter((c: any) => c && typeof c === 'object' && c.id)
+    .map((c: any) => ({
+      ...c,
+      streamType: c.streamType || 'mjpeg',
+      refreshInterval: c.refreshInterval ?? 10,
+      order: c.order ?? 0,
+      url: c.url || '',
+    })) as IPCamera[];
 };
 
 export const getCamerasByRoom = (roomId: string): IPCamera[] => {
-  return getCamerasConfig().cameras.filter(c => c.roomId === roomId);
+  return getCameras().filter(c => c.roomId === roomId);
 };
 
 // ═══════════════════════════════════════════════════════════════════════════
