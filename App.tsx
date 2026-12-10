@@ -3196,5 +3196,37 @@ const App = () => {
 
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Failed to find the root element');
+
+// ponytail: ErrorBoundary global — sem ele, qualquer erro de render derruba a árvore
+// inteira e o cliente vê tela preta sem mensagem. Mostra o erro + botão de reset.
+class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { error: Error | null }> {
+    constructor(props: { children: React.ReactNode }) {
+        super(props);
+        this.state = { error: null };
+    }
+    static getDerivedStateFromError(error: Error) { return { error }; }
+    componentDidCatch(error: Error, info: React.ErrorInfo) { console.error('[Lumina] Erro de render:', error, info); }
+    handleReset = () => {
+        // Limpa layout inválido persistido (causa conhecida de tela preta) e recarrega
+        try { localStorage.removeItem('lumina_grid_layouts'); } catch {}
+        this.setState({ error: null });
+        window.location.reload();
+    };
+    render() {
+        if (this.state.error) {
+            return (
+                <div style={{ background: '#0a0a0f', color: '#fff', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'sans-serif' }}>
+                    <div style={{ textAlign: 'center', padding: 40 }}>
+                        <h1 style={{ fontSize: 20, fontWeight: 300, letterSpacing: 2 }}>Algo deu errado</h1>
+                        <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.6)', maxWidth: 360, margin: '16px auto', wordBreak: 'break-word' }}>{String(this.state.error?.message || this.state.error)}</p>
+                        <button onClick={this.handleReset} style={{ background: '#fff', color: '#000', border: 'none', padding: '10px 22px', borderRadius: 8, cursor: 'pointer', fontSize: 13 }}>Resetar e recarregar</button>
+                    </div>
+                </div>
+            );
+        }
+        return this.props.children;
+    }
+}
+
 const root = createRoot(rootElement);
-root.render(<App />);
+root.render(<ErrorBoundary><App /></ErrorBoundary>);
