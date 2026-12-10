@@ -1616,6 +1616,7 @@ export const DeviceControl = forwardRef<HTMLDivElement, DeviceControlProps>(
         onTouchEnd={props.onTouchEnd}
         onClick={handleCardClick}
         active={displayDevice.state.isOn && device.type !== DeviceType.SCENE}
+        activeTint={(device.type === DeviceType.SWITCH || device.type === DeviceType.LIGHT) ? 'amber' : undefined}
       >
           <div className="absolute top-2 right-2 z-20">
              <button onClick={toggleMenu} className="p-2 text-white/30 hover:text-white transition-colors" onMouseDown={e => e.stopPropagation()}>
