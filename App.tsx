@@ -191,6 +191,7 @@ const App = () => {
 
   // Helper to get full responsive layout from LayoutValue
   const getResponsiveLayout = (layoutValue: LayoutValue): ResponsiveLayout => {
+    if (!layoutValue) return { lg: [], md: [], sm: [], xs: [], xxs: [] };
     if (Array.isArray(layoutValue)) {
       // Convert old format to responsive
       const lg = layoutValue;
