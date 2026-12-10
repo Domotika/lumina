@@ -54,6 +54,8 @@ export const getIconForDevice = (type: DeviceType, isActive: boolean) => {
       return <Palette {...props} className={`transition-all duration-300 ${isActive ? 'text-pink-400' : 'text-white/40'}`} />;
     case DeviceType.POOL:
       return <Waves {...props} className={`transition-all duration-300 ${isActive ? 'text-sky-400' : 'text-white/40'}`} />;
+    case DeviceType.VALVE:
+      return <Droplets {...props} className={`transition-all duration-300 ${isActive ? 'text-sky-400' : 'text-white/40'}`} />;
     // ═══════════════════════════════════════════════════════════════════════════
     default:
       return <Power {...props} />;

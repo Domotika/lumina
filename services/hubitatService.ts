@@ -810,6 +810,9 @@ export const mapHubitatTypeToAppType = (capabilities: string[] | string, name: s
   if (caps.includes('watersensor') || caps.includes('water sensor')) return DeviceType.WATER;
   if (caps.includes('smokedetector') || caps.includes('smokesensor') || caps.includes('carbonmonoxidedetector') || caps.includes('carbondioxidesensor')) return DeviceType.SMOKE;
   if (caps.includes('lock')) return DeviceType.LOCK;
+  // Válvula (Moes TS0601 valve de gás/água): capability Valve + atributo valve
+  if (caps.includes('valve') || attrs.some((a: string) => a === 'valve' || a === 'valveposition' || a === 'valveopen')) return DeviceType.VALVE;
+  if (lowerName.includes('válvula') || lowerName.includes('válvula de gás') || lowerName.includes('válvula de agua') || lowerName.includes('valve') || lowerName.includes('gas valve') || lowerName.includes('water valve')) return DeviceType.VALVE;
 
   // ═══ NOVOS v1.6.1 - Siren/Alarm (Tuya Smart Siren Zigbee) ════════════════
   // Driver kkossev: capabilities = Alarm, Tone, Chime, AudioVolume, Battery

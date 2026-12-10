@@ -16,6 +16,7 @@ import { DimmerRemote } from './components/DimmerRemote';
 import { ACRemote } from './components/ACRemote';
 import { HubitatCameraCard } from './components/HubitatCameraCard';
 import { PoolControllerCard } from './components/PoolControllerCard';
+import { ValveCard } from './components/ValveCard';
 import { 
     saveConfig, getConfig, fetchHubitatDevices, testConnection, getHubUid, 
     saveDeviceMapping, getDeviceMapping, saveLogo, getLogo, 
@@ -559,10 +560,10 @@ const App = () => {
 
   // --- Background Logic ---
   const getDefaultBackgroundImage = (target: string) => {
-      if (target === 'scenes') return 'https://images.unsplash.com/photo-1528109966604-5a6a4a964e8d?auto=format&fit=crop&w=1920&q=80';
-      if (target === 'devices') return 'https://images.unsplash.com/photo-1518112390430-f4ab02e9c2c8?auto=format&fit=crop&w=1920&q=80'; // Unified Devices BG
-      if (target === 'media') return 'https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=1920&q=80';
-      if (target === 'rooms') return 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1920&q=80';
+      if (target === 'scenes') return 'https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=1920&q=80'; // claquete de cinema
+      if (target === 'devices') return 'https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=1920&q=80'; // smarthome/tablet controle
+      if (target === 'media') return 'https://images.unsplash.com/photo-1593784991095-a205069470b6?auto=format&fit=crop&w=1920&q=80'; // TV em sala escura
+      if (target === 'rooms') return 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1920&q=80'; // arquitetura moderna
       if (target === 'settings') return 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1920&q=80';
       return 'https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1920&q=80'; // Home
   };
@@ -797,6 +798,7 @@ const App = () => {
       case DeviceType.IR_REMOTE:    return { w: Math.min(2, availableCols), h: 2 };
       case DeviceType.RGB_CCT:      return { w: Math.min(2, availableCols), h: 2 };
       case DeviceType.DIMMER:       return { w: 1, h: 1 };
+      case DeviceType.VALVE:       return { w: 1, h: 1 };
       default:                      return { w: 1, h: 1 };
     }
   };
@@ -1517,6 +1519,18 @@ const App = () => {
                             />
                         ) : device.type === DeviceType.POOL ? (
                             <PoolControllerCard
+                                device={device}
+                                allDevices={allDevices}
+                                rooms={state.rooms}
+                                onUpdate={handleDeviceUpdate}
+                                onDuplicate={handleDuplicateDevice}
+                                onRename={handleRenameDevice}
+                                onAssignAction={handleRoomAssignmentChange}
+                                onDelete={handleDeleteDevice}
+                                onBeforeCommand={() => pausePolling(6000)}
+                            />
+                        ) : device.type === DeviceType.VALVE ? (
+                            <ValveCard
                                 device={device}
                                 allDevices={allDevices}
                                 rooms={state.rooms}

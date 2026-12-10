@@ -29,6 +29,7 @@ export enum DeviceType {
   ILLUMINANCE = 'ILLUMINANCE', // Light sensors / Luximeters (Matter, Aqara, etc)
   RGB_CCT = 'RGB_CCT',         // RGB + CCT lights (Gledopto, RGBCCT strips, etc)
   POOL = 'POOL',               // Tholz SmartPool — controlador de piscina (bombas, RGBW, aquecimento)
+  VALVE = 'VALVE',             // Válvula de gás/água (Moes TS0601_TZE284 valve, capability Valve)
 }
 
 export interface HubitatCommand {
