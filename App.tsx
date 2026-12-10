@@ -22,7 +22,7 @@ import {
     saveActionMapping, getActionMapping, getNameMapping, saveNameMapping,
     saveBackgroundMapping, getBackgroundMapping, saveRoomImageMapping, getRoomImageMapping,
     saveRooms, getSavedRooms, saveLayouts, getLayouts, 
-    syncToHubitat, syncFromHubitat, exportFullConfig, importFullConfig, clearDeviceTypeCache,
+    syncToHubitat, syncFromHubitat, exportFullConfig, importFullConfig,
     saveCustomDevice, getCustomDevices, removeCustomDevice,
     // v1.6 Premium
     getFavorites, saveFavorites, getNotifications, addNotification, getEnergyConfig,
@@ -2407,7 +2407,7 @@ const App = () => {
                                 {syncStatus && <p className="text-center text-xs text-white/80 animate-pulse">{syncStatus}</p>}
                             </div>
 
-                            <button onClick={() => { clearDeviceTypeCache(); alert('Cache de tipos limpo! Clique em "Atualizar" para re-detectar os dispositivos.'); }} className="w-full mt-3 bg-orange-500/10 hover:bg-orange-500/20 text-orange-200 border border-orange-500/20 p-3 rounded-lg flex items-center justify-center gap-2 transition-colors"><RefreshCcw size={16} /><span className="text-xs font-medium">Re-detectar Tipos de Dispositivos</span></button>
+                            <button onClick={() => { loadRealDevices(true).then(ok => alert(ok ? '✅ Dispositivos re-detectados com sucesso!' : '❌ Falha ao reconectar. Verifique a conexão com o Hubitat.')); }} className="w-full mt-3 bg-orange-500/10 hover:bg-orange-500/20 text-orange-200 border border-orange-500/20 p-3 rounded-lg flex items-center justify-center gap-2 transition-colors"><RefreshCcw size={16} /><span className="text-xs font-medium">Re-detectar Tipos de Dispositivos</span></button>
                         </div>
                         
                         {/* 3D Model Manager Section */}

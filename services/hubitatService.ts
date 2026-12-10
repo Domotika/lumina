@@ -437,12 +437,14 @@ export const importFullConfig = (jsonString: string): boolean => {
 };
 
 /**
- * Limpa apenas o cache de tipos de dispositivos (força re-detecção)
- * Mantém: conexão, layouts, nomes, backgrounds, etc.
- * Remove: mapeamento de tipos (dm) para forçar nova detecção
+ * BUG CORRIGIDO: esta função apagava `lumina_device_mapping` (o mapa deviceId→roomId),
+ * fazendo todo device "sumir" do cômodo após "Re-detectar Tipos".
+ * NA VERDADE não existe cache de tipo separado — o DeviceType é recalculado a cada
+ * `fetchHubitatDevices()` (via `mapHubitatTypeToAppType`), então não há nada a limpar.
+ * Mantida como no-op para não quebrar chamadas pendentes; o botão agora chama loadRealDevices().
  */
 export const clearDeviceTypeCache = (): void => {
-    localStorage.removeItem(MAPPING_STORAGE_KEY);
+    // no-op: o tipo é re-derivado no próximo fetch; NUNCA apagar o device_mapping (cômodos).
 };
 
 export const syncToHubitat = async (variableName: string = 'LuminaData'): Promise<{success: boolean, message: string}> => {
