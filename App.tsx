@@ -826,7 +826,7 @@ const App = () => {
       case DeviceType.RGB_CCT:      return { w: Math.min(2, availableCols), h: 2 };
       case DeviceType.DIMMER:       return { w: 1, h: 1 };
       case DeviceType.VALVE:       return { w: 1, h: 1 };
-      case DeviceType.PROJECTOR:   return { w: Math.min(2, availableCols), h: 2 };
+      case DeviceType.PROJECTOR:   return { w: 1, h: 3 };
       default:                      return { w: 1, h: 1 };
     }
   };

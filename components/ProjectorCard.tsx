@@ -137,8 +137,8 @@ export const ProjectorCard: React.FC<ProjectorCardProps> = ({
         </div>
       )}
 
-      {/* Exibindo agora — linha maior */}
-      <div className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-white/5 border border-white/10 text-sm text-white/80">
+      {/* Exibindo agora — pill centralizada */}
+      <div className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-white/5 border border-white/10 text-sm text-white/80">
         <Play size={14} className="shrink-0 text-amber-300" />
         {awake === null
           ? <span className="text-white/40 text-xs">conectando...</span>
