@@ -873,6 +873,33 @@ const App = () => {
     });
   };
 
+  // Persiste a correção de dimensões de volta no storage. Antes o fixLayoutDims
+  // corrigia só no render, mas o handleLayoutChange não gravava fora do edit mode,
+  // então cards salvos pequenos (ex: projetor 1×1) reabriam errados toda vez.
+  // Aqui normaliza TODOS os layouts salvo uma vez e grava. Guard: só roda quando
+  // devices/layouts já carregaram e há algo pra corrigir (idempotente).
+  useEffect(() => {
+    const allDevices = Object.values(state.devices);
+    if (!allDevices.length || !Object.keys(layouts).length) return;
+    let changed = false;
+    const next: LayoutsMap = { ...layouts };
+    for (const [key, lv] of Object.entries(layouts)) {
+      const lg = getLgLayout(lv);
+      if (!Array.isArray(lg) || lg.length === 0) continue;
+      const fixed = fixLayoutDims(lg, allDevices);
+      if (JSON.stringify(fixed) !== JSON.stringify(lg)) {
+        changed = true;
+        const resp = getResponsiveLayout(lv);
+        next[key] = { ...resp, lg: fixed };
+      }
+    }
+    if (changed) {
+      setLayouts(next);
+      saveLayouts(next);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.devices, layouts]);
+
   const generateDefaultLayout = (devices: any[], keyPrefix: string, cols: number = 4) => {
         // Usa um array para rastrear a altura máxima ocupada em cada coluna
         const columnHeights: number[] = new Array(cols).fill(0);
@@ -1104,14 +1131,16 @@ const App = () => {
           const currentLayout = getLgLayout(layouts[layoutKey]);
           const maxY = currentLayout.length > 0 ? Math.max(...currentLayout.map(i => i.y + i.h)) : 0;
 
-          // ponytail: largura/altura por tipo — POOL (e AC) são cards largos; w:1 espremia o card
-          const isWide = type === DeviceType.POOL || type === DeviceType.AC;
+          // ponytail: usa getDimsForType (fonte única de verdade) — a lógica manual
+          // anterior esquecia PROJECTOR e gravava 1×1 no localStorage, forçando
+          // redimensionar à mão toda vez.
+          const { w, h } = getDimsForType(type, 4);
           const newItem: GridItem = {
               i: newId,
               x: 0,
               y: maxY,
-              w: isWide ? 2 : 1,
-              h: (type === DeviceType.AC || type === DeviceType.POOL) ? 3 : (type === DeviceType.TV || type === DeviceType.AVR || type === DeviceType.IR_REMOTE || type === DeviceType.DIMMER || type === DeviceType.SOUNDSMART) ? 2 : 1
+              w,
+              h
           };
 
           const newLayouts = {
