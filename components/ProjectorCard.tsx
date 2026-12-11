@@ -70,7 +70,7 @@ export const ProjectorCard: React.FC<ProjectorCardProps> = ({
 
   return (
     <GlassCard
-      className="w-full h-full p-5 flex flex-col gap-4"
+      className="w-full h-full p-5 flex flex-col justify-evenly gap-4"
       active={awake === true}
       activeTint="amber"
     >
@@ -148,7 +148,7 @@ export const ProjectorCard: React.FC<ProjectorCardProps> = ({
       </div>
 
       {/* D-pad central */}
-      <div className="flex flex-col items-center gap-1.5 flex-1 justify-center">
+      <div className="flex flex-col items-center gap-2">
         <button className={`${btn} w-12 h-12`} onClick={() => act('up')}><ChevronUp size={20} /></button>
         <div className="flex items-center gap-2">
           <button className={`${btn} w-12 h-12`} onClick={() => act('left')}><ChevronLeft size={20} /></button>
@@ -165,8 +165,8 @@ export const ProjectorCard: React.FC<ProjectorCardProps> = ({
         <button className={`${btn} py-2 text-xs`} onClick={() => act('vol_up')}>+ <Volume1 size={15} /></button>
       </div>
 
-      {/* Nav + Apps — colados no rodapé */}
-      <div className="mt-auto flex flex-col gap-2">
+      {/* Nav + Apps — rodapé */}
+      <div className="flex flex-col gap-2.5">
         <div className="grid grid-cols-2 gap-2">
           <button className={`${btn} py-2 text-[12px]`} onClick={() => act('home')}><Home size={14} /> Início</button>
           <button className={`${btn} py-2 text-[12px]`} onClick={() => act('back')}><ArrowLeft size={14} /> Voltar</button>
