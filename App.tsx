@@ -1025,7 +1025,11 @@ const App = () => {
 
   // --- Virtual Device Creation ---
   const handleAddVirtualDevice = (type: DeviceType, targetRoomId?: string) => {
-      const roomId = targetRoomId || state.currentRoomId || state.rooms[0]?.id;
+      // Em contexto de ABA (devices/media), o device é "global" — não pertence a cômodo.
+      // Usa roomId='hidden' e o layoutKey da aba decide onde renderiza. Em contexto de
+      // cômodo, herda o currentRoomId normalmente.
+      const inAb = activeTab === 'devices' || activeTab === 'media';
+      const roomId = targetRoomId || (inAb ? 'hidden' : (state.currentRoomId || state.rooms[0]?.id));
       
       if (!roomId) {
           alert("Crie um ambiente primeiro!");
@@ -2047,13 +2051,13 @@ const App = () => {
 
     // 4. UNIFIED DEVICES TAB (Climate + Security + Blinds + Cameras + Energy)
     if (activeTab === 'devices') {
-        const climateDevices = allDevices.filter(d => (d.type === DeviceType.THERMOSTAT || d.type === DeviceType.AC) && d.roomId !== 'hidden');
-        const blindDevices = allDevices.filter(d => d.type === DeviceType.BLIND && d.roomId !== 'hidden');
-        const securityDevices = allDevices.filter(d => (d.type === DeviceType.LOCK || d.type === DeviceType.MOTION || d.type === DeviceType.PRESENCE || d.type === DeviceType.WATER || d.type === DeviceType.SMOKE || d.type === DeviceType.VALVE) && d.roomId !== 'hidden');
+        const climateDevices = allDevices.filter(d => (d.type === DeviceType.THERMOSTAT || d.type === DeviceType.AC));
+        const blindDevices = allDevices.filter(d => d.type === DeviceType.BLIND);
+        const securityDevices = allDevices.filter(d => (d.type === DeviceType.LOCK || d.type === DeviceType.MOTION || d.type === DeviceType.PRESENCE || d.type === DeviceType.WATER || d.type === DeviceType.SMOKE || d.type === DeviceType.VALVE));
         // v1.6 Premium: Cameras and Energy
-        const cameraDevices = allDevices.filter(d => d.type === DeviceType.CAMERA && d.roomId !== 'hidden');
-        const energyDevices = allDevices.filter(d => d.type === DeviceType.ENERGY && d.roomId !== 'hidden');
-        const poolDevices = allDevices.filter(d => d.type === DeviceType.POOL && d.roomId !== 'hidden');
+        const cameraDevices = allDevices.filter(d => d.type === DeviceType.CAMERA);
+        const energyDevices = allDevices.filter(d => d.type === DeviceType.ENERGY);
+        const poolDevices = allDevices.filter(d => d.type === DeviceType.POOL);
         
         const currentWeatherInfo = weatherData ? getWeatherInfo(weatherData.current.code, weatherData.current.isDay) : { icon: Sun, label: '--', color: 'text-white' };
         const CurrentIcon = currentWeatherInfo.icon;
@@ -2272,7 +2276,7 @@ const App = () => {
 
     // Media Tab
     if (activeTab === 'media') {
-        const mediaDevices = allDevices.filter(d => (d.type === DeviceType.MEDIA || d.type === DeviceType.AVR || d.type === DeviceType.TV || d.type === DeviceType.IR_REMOTE || d.type === DeviceType.SAMSUNG_TV || d.type === DeviceType.SOUNDSMART || d.type === DeviceType.PROJECTOR) && d.roomId !== 'hidden');
+        const mediaDevices = allDevices.filter(d => (d.type === DeviceType.MEDIA || d.type === DeviceType.AVR || d.type === DeviceType.TV || d.type === DeviceType.IR_REMOTE || d.type === DeviceType.SAMSUNG_TV || d.type === DeviceType.SOUNDSMART || d.type === DeviceType.PROJECTOR));
         return (
             <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20">
                 {renderHeader("Mídia", "Áudio e Vídeo", (
