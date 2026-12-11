@@ -52,9 +52,7 @@ export const ProjectorCard: React.FC<ProjectorCardProps> = ({
 
   const act = async (action: string) => {
     await call(action);
-    if (action === 'power' || action === 'sleep' || action === 'wake') {
-      await refresh();
-    }
+    if (action === 'power' || action === 'sleep' || action === 'wake') await refresh();
   };
 
   const togglePower = async () => {
@@ -71,63 +69,64 @@ export const ProjectorCard: React.FC<ProjectorCardProps> = ({
       active={awake === true}
       activeTint="amber"
     >
-      {/* Header: nome + estado */}
+      {/* Header: nome + power toggle circular (padrão AC) */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <MonitorPlay size={18} className="text-amber-300 shrink-0" />
           <h3 className="font-medium text-white text-sm truncate">{device.name}</h3>
         </div>
-        <span className={`text-[10px] font-semibold shrink-0 ${awake ? 'text-emerald-300' : 'text-white/40'}`}>
-          {awake === null ? '...' : awake ? '● On' : '● Off'}
-        </span>
+        <button
+          onClick={togglePower}
+          disabled={busy}
+          className={`p-2.5 rounded-full transition-all duration-300 shrink-0 flex items-center justify-center border ${
+            awake
+              ? 'bg-green-500/20 text-green-400 border-green-500/50 shadow-[0_0_15px_rgba(34,197,94,0.3)]'
+              : 'bg-white/10 text-white/50 border-white/10 hover:text-white'
+          }`}
+        >
+          <Power size={20} />
+        </button>
       </div>
 
-      {/* App atual em execução (discreto) */}
-      {awake && currentApp && (
-        <div className="flex items-center gap-1.5 text-[10px] text-white/50 truncate">
-          <Play size={11} className="shrink-0" />
-          <span className="truncate">{currentApp}</span>
-        </div>
-      )}
+      {/* Exibindo agora — linha maior */}
+      <div className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-white/5 border border-white/10 text-sm text-white/80">
+        <Play size={14} className="shrink-0 text-amber-300" />
+        {awake === null
+          ? <span className="text-white/40 text-xs">conectando...</span>
+          : awake
+            ? <span className="truncate">{currentApp || 'Em execução'}</span>
+            : <span className="text-white/40 text-xs">Desligado</span>}
+      </div>
 
-      {/* Power — compacto */}
-      <button
-        onClick={togglePower}
-        disabled={busy}
-        className={`w-full py-2 rounded-xl text-xs font-semibold border transition-all flex items-center justify-center gap-1.5 ${
-          awake
-            ? 'bg-amber-500/20 text-amber-200 border-amber-500/40 hover:bg-amber-500/30'
-            : 'bg-white/10 text-white border-white/20 hover:bg-white/20'
-        }`}
-      >
-        <Power size={14} /> {awake ? 'Desligar' : 'Ligar'}
-      </button>
-
-      {/* D-pad central (controle remoto) */}
-      <div className="flex flex-col items-center gap-1">
-        <button className={`${btn} w-11 h-11`} onClick={() => act('up')}><ChevronUp size={18} /></button>
-        <div className="flex items-center gap-1">
-          <button className={`${btn} w-11 h-11`} onClick={() => act('left')}><ChevronLeft size={18} /></button>
-          <button className={`${btn} w-14 h-14 text-amber-300`} onClick={() => act('ok')}><Circle size={20} /></button>
-          <button className={`${btn} w-11 h-11`} onClick={() => act('right')}><ChevronRight size={18} /></button>
+      {/* D-pad central */}
+      <div className="flex flex-col items-center gap-1.5 flex-1 justify-center">
+        <button className={`${btn} w-12 h-12`} onClick={() => act('up')}><ChevronUp size={20} /></button>
+        <div className="flex items-center gap-2">
+          <button className={`${btn} w-12 h-12`} onClick={() => act('left')}><ChevronLeft size={20} /></button>
+          <button className={`${btn} w-16 h-16 text-amber-300`} onClick={() => act('ok')}><Circle size={24} /></button>
+          <button className={`${btn} w-12 h-12`} onClick={() => act('right')}><ChevronRight size={20} /></button>
         </div>
-        <button className={`${btn} w-11 h-11`} onClick={() => act('down')}><ChevronDown size={18} /></button>
+        <button className={`${btn} w-12 h-12`} onClick={() => act('down')}><ChevronDown size={20} /></button>
       </div>
 
       {/* Volume */}
-      <div className="grid grid-cols-3 gap-1.5">
-        <button className={`${btn} py-1.5 text-xs`} onClick={() => act('vol_down')}><Volume1 size={14} /> −</button>
-        <button className={`${btn} py-1.5 text-xs`} onClick={() => act('mute')}><VolumeX size={14} /></button>
-        <button className={`${btn} py-1.5 text-xs`} onClick={() => act('vol_up')}>+ <Volume1 size={14} /></button>
+      <div className="grid grid-cols-3 gap-2">
+        <button className={`${btn} py-2 text-xs`} onClick={() => act('vol_down')}><Volume1 size={15} /> −</button>
+        <button className={`${btn} py-2 text-xs`} onClick={() => act('mute')}><VolumeX size={15} /></button>
+        <button className={`${btn} py-2 text-xs`} onClick={() => act('vol_up')}>+ <Volume1 size={15} /></button>
       </div>
 
-      {/* Nav + apps */}
-      <div className="grid grid-cols-2 gap-1.5">
-        <button className={`${btn} py-1.5 text-[11px]`} onClick={() => act('home')}><Home size={13} /></button>
-        <button className={`${btn} py-1.5 text-[11px]`} onClick={() => act('back')}><ArrowLeft size={13} /></button>
+      {/* Nav */}
+      <div className="grid grid-cols-2 gap-2">
+        <button className={`${btn} py-2 text-[12px]`} onClick={() => act('home')}><Home size={14} /> Início</button>
+        <button className={`${btn} py-2 text-[12px]`} onClick={() => act('back')}><ArrowLeft size={14} /> Voltar</button>
       </div>
-      <button className={`${btn} py-1.5 text-[11px] gap-1.5`} onClick={() => act('jellyfin')}><Play size={13} /> Jellyfin</button>
-      <button className={`${btn} py-1.5 text-[11px] gap-1.5`} onClick={() => act('youtube')}><Youtube size={13} /> YouTube</button>
+
+      {/* Apps — botões grandes */}
+      <div className="grid grid-cols-2 gap-2">
+        <button className={`${btn} py-2.5 text-[13px] gap-1.5`} onClick={() => act('jellyfin')}><Play size={15} /> Jellyfin</button>
+        <button className={`${btn} py-2.5 text-[13px] gap-1.5`} onClick={() => act('youtube')}><Youtube size={15} /> YouTube</button>
+      </div>
     </GlassCard>
   );
 };
