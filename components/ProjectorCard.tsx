@@ -165,16 +165,16 @@ export const ProjectorCard: React.FC<ProjectorCardProps> = ({
         <button className={`${btn} py-2 text-xs`} onClick={() => act('vol_up')}>+ <Volume1 size={15} /></button>
       </div>
 
-      {/* Nav */}
-      <div className="grid grid-cols-2 gap-2">
-        <button className={`${btn} py-2 text-[12px]`} onClick={() => act('home')}><Home size={14} /> Início</button>
-        <button className={`${btn} py-2 text-[12px]`} onClick={() => act('back')}><ArrowLeft size={14} /> Voltar</button>
-      </div>
-
-      {/* Apps — botões grandes */}
-      <div className="grid grid-cols-2 gap-2">
-        <button className={`${btn} py-2.5 text-[13px] gap-1.5`} onClick={() => act('jellyfin')}><Play size={15} /> Jellyfin</button>
-        <button className={`${btn} py-2.5 text-[13px] gap-1.5`} onClick={() => act('youtube')}><Youtube size={15} /> YouTube</button>
+      {/* Nav + Apps — colados no rodapé */}
+      <div className="mt-auto flex flex-col gap-2">
+        <div className="grid grid-cols-2 gap-2">
+          <button className={`${btn} py-2 text-[12px]`} onClick={() => act('home')}><Home size={14} /> Início</button>
+          <button className={`${btn} py-2 text-[12px]`} onClick={() => act('back')}><ArrowLeft size={14} /> Voltar</button>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <button className={`${btn} py-2.5 text-[13px] gap-1.5`} onClick={() => act('jellyfin')}><Play size={15} /> Jellyfin</button>
+          <button className={`${btn} py-2.5 text-[13px] gap-1.5`} onClick={() => act('youtube')}><Youtube size={15} /> YouTube</button>
+        </div>
       </div>
     </GlassCard>
   );
